@@ -1,0 +1,29 @@
+{
+  "count": 250,
+  "tiers": [
+    2560,
+    1920,
+    1280
+  ],
+  "width": 2560,
+  "height": 1440,
+  "pattern": "/frames/hero/{tier}/{index}.webp",
+  "pad": 4,
+  "source": {
+    "file": "hero-banner.mp4",
+    "frames": 193,
+    "fps": 30.0,
+    "width": 3840,
+    "height": 2160,
+    "cuts": [
+      33
+    ]
+  },
+  "portrait": {
+    "dir": "p1080",
+    "width": 1080,
+    "height": 1920
+  },
+  "interp": "flow",
+  "quality": 90
+}

@@ -1,0 +1,189 @@
+@import "tailwindcss";
+@import "lenis/dist/lenis.css";
+
+/* -------------------------------------------------------------------------- */
+/*  Soft Culture design tokens                                                */
+/*  Palette pulled from the logo sheet (ink on warm paper) and the hero film  */
+/*  (espresso, caramel, crema).                                               */
+/* -------------------------------------------------------------------------- */
+@theme {
+  --color-espresso: #0e0907;
+  --color-roast: #1a110c;
+  --color-mocha: #3b281c;
+  --color-bark: #6b4a33;
+  --color-caramel: #c8874a;
+  --color-honey: #e4b27a;
+  --color-crema: #efe8dc;
+  --color-milk: #f8f4ec;
+  --color-ink: #140e0a;
+
+  --font-display: var(--font-rubik), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
+
+  --ease-press: cubic-bezier(0.7, 0, 0.2, 1);
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --text-mega: clamp(3.4rem, 11vw, 11.5rem);
+  --text-giant: clamp(2.7rem, 7.4vw, 7.25rem);
+  --text-big: clamp(2.1rem, 4.6vw, 4.5rem);
+}
+
+@layer base {
+  html {
+    background: var(--color-espresso);
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-espresso);
+    color: var(--color-crema);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: var(--color-caramel);
+    color: var(--color-espresso);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-honey);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  img,
+  canvas,
+  video,
+  svg {
+    display: block;
+  }
+}
+
+@layer components {
+  /* Heavy rounded display face that echoes the wordmark */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: -0.02em;
+    line-height: 0.86;
+  }
+
+  .eyebrow {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+
+  .serif-accent {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: -0.01em;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    height: 3.25rem;
+    padding: 0 1.6rem;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    letter-spacing: 0.01em;
+    transition:
+      transform 0.5s var(--ease-soft),
+      background-color 0.3s ease,
+      color 0.3s ease,
+      box-shadow 0.5s var(--ease-soft);
+    will-change: transform;
+  }
+  .btn:active {
+    transform: scale(0.96);
+  }
+  .btn-primary {
+    background: var(--color-caramel);
+    color: var(--color-espresso);
+    box-shadow: 0 10px 30px -12px rgb(200 135 74 / 0.7);
+  }
+  .btn-primary:hover {
+    background: var(--color-honey);
+    transform: translateY(-2px);
+  }
+  .btn-ghost {
+    border: 1px solid rgb(239 232 220 / 0.28);
+    color: var(--color-crema);
+    backdrop-filter: blur(8px);
+  }
+  .btn-ghost:hover {
+    border-color: var(--color-crema);
+    transform: translateY(-2px);
+  }
+  .btn-ink {
+    background: var(--color-ink);
+    color: var(--color-milk);
+  }
+  .btn-ink:hover {
+    background: var(--color-mocha);
+    transform: translateY(-2px);
+  }
+
+  /* Film grain — one static, composited layer for the whole page */
+  .grain {
+    pointer-events: none;
+    position: fixed;
+    inset: -50%;
+    z-index: 60;
+    opacity: 0.07;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.45  0 0 0 0 0.4  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    mix-blend-mode: overlay;
+  }
+
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    animation: marquee var(--marquee-duration, 38s) linear infinite;
+  }
+}
+
+@keyframes marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes scroll-cue {
+  0% {
+    transform: translateY(-100%);
+  }
+  60%,
+  100% {
+    transform: translateY(220%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .marquee-track {
+    animation: none;
+  }
+}
