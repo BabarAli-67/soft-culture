@@ -1,0 +1,33 @@
+{
+  "name": "@sc/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Soft Culture business rules, shared by the storefront, admin and API.",
+  "type": "module",
+  "sideEffects": false,
+  "files": ["dist"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "npm run build",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^9",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8",
+    "vitest": "^5.1.2"
+  }
+}

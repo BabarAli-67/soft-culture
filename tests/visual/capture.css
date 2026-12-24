@@ -1,0 +1,12 @@
+/* Applied only while a screenshot is taken. These parts are hidden rather than
+   masked: a Playwright mask paints the element's whole bounding box, and the
+   grain covers the entire page. */
+
+/* Not part of Sections 1–3; rebuilt in SC-2.3. */
+body > header,
+/* Static noise over the whole page. */
+.grain,
+/* Endlessly moving words. The bands themselves stay visible and locked. */
+.marquee-track {
+  visibility: hidden !important;
+}

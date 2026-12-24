@@ -1,0 +1,127 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* -------------------------------------------------------------------------- */
+/*  Soft Culture staff panel                                                    */
+/*                                                                              */
+/*  The brand values below are copied by hand from the storefront's token       */
+/*  block (apps/web/src/app/globals.css, a frozen file). Nothing here imports    */
+/*  the storefront's CSS, and nothing here is shared with it: if the brand       */
+/*  changes, both files are edited on purpose.                                   */
+/*                                                                              */
+/*    espresso #0e0907   roast #1a110c   mocha #3b281c   bark #6b4a33           */
+/*    caramel  #c8874a   honey #e4b27a   crema #efe8dc   milk  #f8f4ec          */
+/*    ink      #140e0a                                                          */
+/*                                                                              */
+/*  The shop front is dark film; the panel is warm paper, because staff read it  */
+/*  for eight hours at a time.                                                   */
+/* -------------------------------------------------------------------------- */
+
+@theme {
+  --color-espresso: #0e0907;
+  --color-roast: #1a110c;
+  --color-mocha: #3b281c;
+  --color-bark: #6b4a33;
+  --color-caramel: #c8874a;
+  --color-honey: #e4b27a;
+  --color-crema: #efe8dc;
+  --color-milk: #f8f4ec;
+  --color-ink: #140e0a;
+}
+
+:root {
+  --radius: 0.625rem;
+
+  --background: var(--color-milk);
+  --foreground: var(--color-ink);
+  --card: #ffffff;
+  --card-foreground: var(--color-ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--color-ink);
+
+  /* Dark enough behind white text to clear 4.5:1 well over. */
+  --primary: var(--color-mocha);
+  --primary-foreground: var(--color-milk);
+  --secondary: var(--color-crema);
+  --secondary-foreground: var(--color-roast);
+
+  --muted: var(--color-crema);
+  /* #5a4433 on milk is 7.0:1; the plain bark is too pale for small print. */
+  --muted-foreground: #5a4433;
+  --accent: var(--color-honey);
+  --accent-foreground: var(--color-roast);
+
+  --destructive: #a32a1f;
+  --destructive-foreground: var(--color-milk);
+
+  --border: #e0d6c6;
+  --input: #d6c9b5;
+  --ring: var(--color-bark);
+
+  --sidebar: var(--color-roast);
+  --sidebar-foreground: var(--color-crema);
+  --sidebar-accent: #2a1c14;
+  --sidebar-accent-foreground: var(--color-milk);
+  --sidebar-border: #33231a;
+  --sidebar-ring: var(--color-honey);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* The kitchen screen is read from across the room. */
+  .kiosk {
+    font-size: 1.125rem;
+  }
+}

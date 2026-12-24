@@ -1,0 +1,9 @@
+# LF for text in every checkout, whatever core.autocrlf says.
+* text=auto eol=lf
+
+*.webp binary
+*.jpg  binary
+*.png  binary
+*.mp4  binary
+*.docx binary
+*.pdf  binary

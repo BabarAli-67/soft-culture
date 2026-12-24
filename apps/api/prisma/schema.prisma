@@ -1,0 +1,565 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+// The connection comes from prisma.config.ts.
+datasource db {
+  provider = "postgresql"
+}
+
+// Rules for every table (MASTER_SPEC §6.4):
+// - Money is whole paisa in a bigint. Convert it to a number when it leaves the database.
+// - Catalogue rows are archived, never deleted: old orders and links still point to them.
+// - Rows below a branch carry its id. Two-column relations such as [branchId, categoryId]
+//   make the database refuse a link between two branches.
+// - Prisma cannot describe CHECK constraints. They are in the migrations.
+
+enum DeductionTrigger {
+  ON_COMPLETED
+  ON_PREPARING
+}
+
+enum Temperature {
+  HOT
+  ICED
+}
+
+/// The same values as ADD_ON_GROUP_TYPES in @sc/shared.
+enum AddOnGroupType {
+  SINGLE
+  MULTI
+  STEPPER
+}
+
+model Branch {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  slug      String   @unique
+  name      String
+  /// Where the shop is, for delivery distances. Both or neither: a CHECK in the migration.
+  lat       Decimal? @db.Decimal(9, 6)
+  lng       Decimal? @db.Decimal(9, 6)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  settings    ShopSettings?
+  hours       ShopHours[]
+  override    ShopOverride?
+  categories  Category[]
+  addOnGroups AddOnGroup[]
+  customers   Customer[]
+  orders      Order[]
+
+  @@map("branches")
+}
+
+model ShopSettings {
+  branchId              String           @id @db.Uuid
+  timezone              String           @default("Asia/Karachi")
+  currency              String           @default("PKR")
+  deliveryRatePaisa     BigInt           @default(5000)
+  maxRadiusKm           Decimal          @db.Decimal(6, 2)
+  minDeliveryFeePaisa   BigInt?
+  freeDeliveryOverPaisa BigInt?
+  /// 1600 is 16%.
+  taxBps                Int
+  /// The ways to pay that are switched on.
+  paymentMethods        PaymentMethod[]  @default([COD])
+  codCapPaisa           BigInt
+  codOtpRequired        Boolean
+  prepTargetMinutes     Int
+  deductionTrigger      DeductionTrigger @default(ON_COMPLETED)
+  createdAt             DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime         @updatedAt @db.Timestamptz(3)
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@map("shop_settings")
+}
+
+/// Weekly opening times in the branch's timezone. A day may have several rows, or
+/// none when closed. If closesAt is not after opensAt, it is on the next day:
+/// 22:00–02:00 closes at 2 am, and equal times mean open for 24 hours.
+model ShopHours {
+  id       String   @id @default(uuid(7)) @db.Uuid
+  branchId String   @db.Uuid
+  /// 1 is Monday, 7 is Sunday.
+  weekday  Int      @db.SmallInt
+  opensAt  DateTime @db.Time(0)
+  closesAt DateTime @db.Time(0)
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@unique([branchId, weekday, opensAt])
+  @@map("shop_hours")
+}
+
+/// The manual On/Off switch. It beats the weekly hours until `until`, or until the
+/// row is deleted when `until` is empty.
+model ShopOverride {
+  branchId  String    @id @db.Uuid
+  isOpen    Boolean
+  until     DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@map("shop_overrides")
+}
+
+model Category {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  branchId   String   @db.Uuid
+  slug       String
+  name       String
+  sortOrder  Int      @default(0)
+  isVisible  Boolean  @default(true)
+  isArchived Boolean  @default(false)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  branch   Branch    @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  products Product[]
+
+  @@unique([branchId, slug])
+  @@unique([branchId, id])
+  @@map("categories")
+}
+
+model Product {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  branchId       String      @db.Uuid
+  categoryId     String      @db.Uuid
+  slug           String
+  /// Slugs this product had before, so old links can redirect.
+  previousSlugs  String[]    @default([])
+  name           String
+  description    String
+  basePricePaisa BigInt
+  tags           String[]    @default([])
+  temperature    Temperature
+  caffeine       Boolean
+  /// A path on the storefront until the CDN arrives in SC-4.7.
+  imageUrl       String
+  sortOrder      Int         @default(0)
+  isFeatured     Boolean     @default(false)
+  isAvailable    Boolean     @default(true)
+  isArchived     Boolean     @default(false)
+  /// The price, wording or photo is a placeholder the client has not approved.
+  needsReview    Boolean     @default(false)
+  /// Goes up by one with every edit, so two people cannot overwrite each other.
+  version        Int         @default(1)
+  createdAt      DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
+
+  category    Category            @relation(fields: [branchId, categoryId], references: [branchId, id], onDelete: Restrict)
+  addOnGroups ProductAddOnGroup[]
+
+  @@unique([branchId, slug])
+  @@unique([branchId, id])
+  @@index([branchId, categoryId, sortOrder])
+  @@map("products")
+}
+
+/// `min`, `max` and `required` mean what they do in @sc/shared pricing.ts.
+model AddOnGroup {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  branchId   String         @db.Uuid
+  name       String
+  type       AddOnGroupType
+  min        Int
+  max        Int
+  required   Boolean
+  sortOrder  Int            @default(0)
+  isArchived Boolean        @default(false)
+  createdAt  DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime       @updatedAt @db.Timestamptz(3)
+
+  branch   Branch              @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  options  AddOnOption[]
+  products ProductAddOnGroup[]
+
+  @@unique([branchId, id])
+  @@map("add_on_groups")
+}
+
+model AddOnOption {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  branchId    String   @db.Uuid
+  groupId     String   @db.Uuid
+  name        String
+  pricePaisa  BigInt
+  sortOrder   Int      @default(0)
+  isAvailable Boolean  @default(true)
+  isArchived  Boolean  @default(false)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  group AddOnGroup @relation(fields: [branchId, groupId], references: [branchId, id], onDelete: Restrict)
+
+  @@index([branchId, groupId, sortOrder])
+  @@map("add_on_options")
+}
+
+/// Which add-on groups a product offers, and in what order. A product may have none.
+model ProductAddOnGroup {
+  branchId  String @db.Uuid
+  productId String @db.Uuid
+  groupId   String @db.Uuid
+  sortOrder Int    @default(0)
+
+  product Product    @relation(fields: [branchId, productId], references: [branchId, id], onDelete: Restrict)
+  group   AddOnGroup @relation(fields: [branchId, groupId], references: [branchId, id], onDelete: Restrict)
+
+  @@id([productId, groupId])
+  @@index([branchId, groupId])
+  @@map("product_add_on_groups")
+}
+
+// ---------------------------------------------------------------------------
+// Orders (SC-3.1). The statuses and payment statuses are the ones in
+// MASTER_SPEC §6.5 and ORDER_STATUSES / PAYMENT_STATUSES in @sc/shared.
+// ---------------------------------------------------------------------------
+
+enum OrderType {
+  DELIVERY
+  PICKUP
+}
+
+/// The same values as ORDER_STATUSES in @sc/shared.
+enum OrderStatus {
+  PENDING_PAYMENT
+  PLACED
+  PREPARING
+  READY
+  OUT_FOR_DELIVERY
+  DELIVERED
+  PICKED_UP
+  CANCELLED
+  REFUNDED
+}
+
+/// The same values as PAYMENT_STATUSES in @sc/shared.
+enum PaymentStatus {
+  UNPAID
+  PAID
+  FAILED
+  FLAGGED
+  COD_PENDING
+  COLLECTED
+  REFUNDED
+}
+
+/// The same values as PAYMENT_METHODS in @sc/shared.
+enum PaymentMethod {
+  COD
+  JAZZCASH
+  EASYPAISA
+  CARD
+}
+
+/// Whoever orders. One row per phone number per branch; the name is the latest given.
+model Customer {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  branchId  String   @db.Uuid
+  /// E.164, as @sc/shared normalises it: +923001234567.
+  phoneE164 String
+  name      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  branch Branch  @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  orders Order[]
+
+  @@unique([branchId, phoneE164])
+  @@unique([branchId, id])
+  @@map("customers")
+}
+
+/// One order. Money is whole paisa; every amount is what the server worked out,
+/// never what the browser sent.
+model Order {
+  id         String      @id @default(uuid(7)) @db.Uuid
+  branchId   String      @db.Uuid
+  customerId String      @db.Uuid
+  /// "SC-" and six Crockford base32 characters, e.g. SC-7KQ2MX.
+  code       String      @unique
+  type       OrderType
+  status     OrderStatus @default(PENDING_PAYMENT)
+
+  paymentStatus PaymentStatus @default(UNPAID)
+  paymentMethod PaymentMethod
+
+  subtotalPaisa    BigInt
+  discountPaisa    BigInt @default(0)
+  deliveryFeePaisa BigInt @default(0)
+  taxPaisa         BigInt @default(0)
+  totalPaisa       BigInt
+
+  /// Null for pickup. Kilometres as quoted, to two places.
+  distanceKm Decimal? @db.Decimal(6, 2)
+  /// The delivery address as the customer gave it. Null for pickup.
+  address    Json?    @db.JsonB
+  lat        Decimal? @db.Decimal(9, 6)
+  lng        Decimal? @db.Decimal(9, 6)
+
+  /// Set when the customer asked for a later time.
+  scheduledFor DateTime? @db.Timestamptz(3)
+  notes        String?
+  /// Goes up by one with every change, so two staff cannot overwrite each other.
+  version      Int       @default(1)
+  /// When it became a real order. Null while payment is still pending.
+  placedAt     DateTime? @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+
+  branch   Branch               @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  customer Customer             @relation(fields: [branchId, customerId], references: [branchId, id], onDelete: Restrict)
+  items    OrderItem[]
+  history  OrderStatusHistory[]
+  payments Payment[]
+
+  @@index([branchId, status, createdAt])
+  @@index([branchId, createdAt])
+  @@map("orders")
+}
+
+/// A line as it was ordered. The name, price and options are copied in, so an
+/// edit to the catalogue never changes what a past order says.
+model OrderItem {
+  id                String  @id @default(uuid(7)) @db.Uuid
+  orderId           String  @db.Uuid
+  productId         String  @db.Uuid
+  nameSnapshot      String
+  unitPricePaisa    BigInt
+  qty               Int
+  lineTotalPaisa    BigInt
+  note              String?
+  /// The chosen add-ons: [{ id, groupId, name, pricePaisa }].
+  optionsSnapshot   Json    @db.JsonB
+  /// What it costs to make. Filled in from SC-4.6; null until then.
+  materialsSnapshot Json?   @db.JsonB
+
+  order  Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  addOns OrderItemAddOn[]
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+/// One chosen add-on, as a row, so reports can group by option without reading
+/// the snapshot. The snapshot on the item stays the record of what was ordered.
+model OrderItemAddOn {
+  id           String @id @default(uuid(7)) @db.Uuid
+  orderItemId  String @db.Uuid
+  optionId     String @db.Uuid
+  nameSnapshot String
+  pricePaisa   BigInt
+
+  item OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@unique([orderItemId, optionId])
+  @@index([optionId])
+  @@map("order_item_add_ons")
+}
+
+/// Every status an order has been through, and who moved it.
+model OrderStatusHistory {
+  id      String       @id @default(uuid(7)) @db.Uuid
+  orderId String       @db.Uuid
+  /// Null on the first row: the order had no status before it existed.
+  from    OrderStatus?
+  to      OrderStatus
+  /// The staff member who moved it; null when the system did.
+  actorId String?      @db.Uuid
+  reason  String?
+  at      DateTime     @default(now()) @db.Timestamptz(3)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, at])
+  @@map("order_status_history")
+}
+
+/// One try at paying for an order. An online order gets a new row for each try;
+/// a cash order has one, COD_PENDING until a cashier collects it.
+model Payment {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  orderId       String        @db.Uuid
+  provider      PaymentMethod
+  status        PaymentStatus
+  /// What the server asked for. What the provider reported is in `raw`.
+  amountPaisa   BigInt
+  /// Our name for this try, given to the provider and returned in its message. Null for cash.
+  reference     String?       @unique
+  providerTxnId String?
+  /// The verified message that settled it, without passwords, card or ID numbers.
+  raw           Json?         @db.JsonB
+  /// Why it is FLAGGED: see FlagReason in the payments module.
+  flagReason    String?
+  /// Why it failed, in words we share across companies: see DeclineReason.
+  declineReason String?
+  verifiedAt    DateTime?     @db.Timestamptz(3)
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@unique([provider, providerTxnId])
+  @@index([orderId, createdAt])
+  @@map("payments")
+}
+
+/// A one-time code sent to a phone. Only the newest one for a number works, once.
+model PhoneCode {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  phoneE164  String
+  /// Keyed with a server secret: six digits alone could be guessed from a plain hash.
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime  @db.Timestamptz(3)
+  consumedAt DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([phoneE164, createdAt])
+  @@index([createdAt])
+  @@map("phone_codes")
+}
+
+/// A reply kept so that a repeated request cannot place a second order. The
+/// hash is of the request body: the same key with a different body is a bug on
+/// the caller's side, and gets a 409 rather than someone else's answer.
+model IdempotencyKey {
+  key          String   @id
+  requestHash  String
+  responseJson Json     @db.JsonB
+  statusCode   Int      @default(200)
+  expiresAt    DateTime @db.Timestamptz(3)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}
+
+// ---------------------------------------------------------------------------
+// Staff sign-in and who may do what (SC-4.1). The matrix itself lives in
+// @sc/shared/rbac.ts; these tables are the seeded copy the server reads, so a
+// change to someone's rights takes effect without a new build.
+// ---------------------------------------------------------------------------
+
+/// One of ROLES in @sc/shared: super_admin, manager, cashier, kitchen.
+model Role {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String   @unique
+  label     String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  users       StaffUser[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+/// One of PERMISSIONS in @sc/shared, e.g. orders.update_status.
+model Permission {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String   @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String   @db.Uuid
+  permissionId String   @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+/// Someone who works here. Customers are a different table: they sign in with a
+/// phone code and never have a password.
+model StaffUser {
+  id       String @id @default(uuid(7)) @db.Uuid
+  /// Lower case, as @sc/shared normalises it.
+  email    String @unique
+  name     String
+  /// argon2id. Never a plain password, and never logged.
+  password String
+  roleId   String @db.Uuid
+  isActive Boolean @default(true)
+  /// Must change the one-time password before anything else works.
+  mustChangePassword Boolean @default(false)
+  lastLoginAt   DateTime? @db.Timestamptz(3)
+  failedAttempts Int      @default(0)
+  /// Set 15 minutes ahead after five wrong passwords.
+  lockedUntil   DateTime? @db.Timestamptz(3)
+  /// Goes up when the rights change. An access pass with an older number is
+  /// re-checked against the database before a sensitive action.
+  permissionVersion Int    @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  role    Role           @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  tokens  RefreshToken[]
+  actions AuditLog[]
+
+  @@index([roleId])
+  @@map("staff_users")
+}
+
+/// One refresh pass. Every renewal writes a new row in the same family and
+/// revokes the old one; a second use of a revoked row kills the whole family.
+model RefreshToken {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @db.Uuid
+  /// All the passes that came from one sign-in.
+  familyId  String   @db.Uuid
+  /// SHA-256 of the pass. The pass itself is never stored.
+  tokenHash String   @unique
+  expiresAt DateTime @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  /// Why it was revoked: ROTATED, LOGOUT, REUSE or LOCKED.
+  revokedReason String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user StaffUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+/// What staff did. Written for every sign-in and every change to rights, and
+/// never changed afterwards.
+model AuditLog {
+  id       String   @id @default(uuid(7)) @db.Uuid
+  /// Null for an attempt with an email nobody has.
+  actorId  String?  @db.Uuid
+  action   String
+  entity   String
+  entityId String?
+  before   Json?    @db.JsonB
+  after    Json?    @db.JsonB
+  /// The caller's address, as far as the trusted proxy count allows.
+  ip       String?
+  at       DateTime @default(now()) @db.Timestamptz(3)
+
+  actor StaffUser? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([at])
+  @@index([actorId, at])
+  @@index([entity, entityId])
+  @@map("audit_logs")
+}

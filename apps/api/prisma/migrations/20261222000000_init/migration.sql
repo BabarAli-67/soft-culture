@@ -1,0 +1,1 @@
+-- Empty on purpose: it proves the migration pipeline. The first tables arrive in SC-2.1.

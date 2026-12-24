@@ -1,0 +1,93 @@
+# Checks every pull request and every push to main.
+#
+# REQUIRED CHECKS: a red check only blocks a merge once GitHub is told to require it.
+# After this workflow has run once, open the repository on GitHub and go to
+# Settings → Rules → Rulesets → New branch ruleset:
+#   1. Target the default branch and set enforcement to Active.
+#   2. Turn on "Require a pull request before merging".
+#   3. Turn on "Require status checks to pass" and add:
+#        freeze:check   and   test:visual   (both mandatory, MASTER_SPEC §3.3)
+#        checks                             (recommended)
+#
+# The jobs run side by side on purpose. If one waited for another, a failure would
+# skip it, and GitHub counts a skipped required check as passed. For the same
+# reason, do not rename the jobs or limit this workflow to certain paths.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces the run in progress. Runs on main finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # A production build stops without it. Nothing built here is published.
+  NEXT_PUBLIC_SITE_URL: http://localhost:3000
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Unit tests (shared, api)
+        run: npm test
+      - name: Build web
+        run: npm run build -w @sc/web
+      - name: Build api
+        run: npm run build -w @sc/api
+
+  freeze-check:
+    name: "freeze:check"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Needs no packages, so it answers within seconds.
+      - run: npm run freeze:check
+
+  test-visual:
+    name: "test:visual"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The browser that draws the committed baselines. Keep the version equal to
+    # @playwright/test in package.json.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --user 1001 --ipc=host
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Builds and serves the site itself.
+      - run: npm run test:visual
+      - name: Upload the visual report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-report
+          path: node_modules/.cache/visual/report
+          # The report is inside a dot folder, which is skipped by default.
+          include-hidden-files: true
+          retention-days: 14

@@ -1,10 +1,41 @@
 node_modules
 .next
 out
+dist
+coverage
 *.tsbuildinfo
 next-env.d.ts
-.env*.local
+.env*
+!.env.example
 .DS_Store
-# lossless masters are large; regenerate with `python scripts/extract_frames.py --masters`
-hero-banner/frames-master/
+Thumbs.db
+
+# editor and tool folders
+.vscode/
+.idea/
+.claude/
+AGENTS.md
+
+# planning and audit documents, kept out of the repo
+docs/*.docx
+docs/*.pdf
+docs/MASTER_SPEC.md
+
+# logs and local scratch
+*.log
+logs/
+tmp/
+tmp*.mjs
+tmp*.ts
+
+# lossless masters are large; regenerate with `python tools/media/extract_frames.py --masters`
+apps/web/media-src/hero-banner/frames-master/
 __pycache__/
+
+# generated Prisma client
+apps/api/src/generated/
+
+# visual test output
+test-results/
+playwright-report/
+tests/visual/**/*-actual.png
