@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { ACCESS_MATRIX, can, type Module, MODULES, type Permission, PERMISSIONS, permissionsOf, ROLES } from "../src/index.js";
 
-/** Copied from blueprint §5. Columns: Super Admin, Manager, Cashier, Kitchen. */
+/** Copied from blueprint. Columns: Super Admin, Manager, Cashier, Kitchen. */
 const BLUEPRINT = `
 Dashboard             | Full | Full | —    | —
 Orders                | Full | Full | Full | —
@@ -33,14 +33,14 @@ const LABELS: Record<Module, string> = {
   account: "My Account / Sign Out",
 };
 
-test("AC-1.4-4 the matrix equals blueprint §5 cell for cell", () => {
+test("AC-1.4-4 the matrix equals blueprint cell for cell", () => {
   const shown = { FULL: "Full", VIEW: "View", NONE: "—" };
   const expected = BLUEPRINT.trim().split("\n").map((row) => row.split("|").map((cell) => cell.trim()));
   const actual = MODULES.map((module) => [LABELS[module], ...ROLES.map((role) => shown[ACCESS_MATRIX[module][role]])]);
   expect(actual).toEqual(expected);
 });
 
-describe("MASTER_SPEC §7 sub-permissions", () => {
+describe("MASTER_SPEC sub-permissions", () => {
   test.each<[Permission, string]>([
     ["orders.cancel", "super_admin manager"],
     ["orders.refund", "super_admin manager"],

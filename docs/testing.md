@@ -2,7 +2,7 @@
 
 ## The freeze on Sections 1–3
 
-Two checks protect the hero film, The Pour Edit and Pressed (`docs/MASTER_SPEC.md` §3). Run both before every pull request.
+Two checks protect the hero film, The Pour Edit and Pressed. Run both before every pull request.
 
 | Command | What it catches |
 |---|---|
@@ -33,11 +33,11 @@ The first command saves private baselines for this machine in `node_modules/.cac
 - **Wording**, exactly, in `tests/visual/__snapshots__/copy.txt`. One changed word can stay under the 1% limit, so the screenshots alone would miss it.
 - **Behaviour**: hero frames follow the scroll, the Pour Edit list follows the cards, the numbers end at 18, 9 and 28, the three sections keep their order, and no in-page link is broken.
 
-Not captured: the site header, the film grain, the moving marquee words (`tests/visual/capture.css`), and the liquid pour after 80% of the hero, which is animated by time. New fixed elements outside the header, such as the mobile order bar in SC-2.3, must be added to `capture.css`.
+Not captured: the site header, the film grain, the moving marquee words (`tests/visual/capture.css`), and the liquid pour after 80% of the hero, which is animated by time. New fixed elements outside the header must be added to `capture.css`.
 
 ## Updating a baseline
 
-**Baselines change only with the client's written approval** (guardrail G-08).
+Baselines change only with the client's written approval.
 
 1. Get the approval in writing.
 2. Screenshots: `npm run test:visual:update`, with Docker and never with `--local`. Wording: edit `copy.txt` by hand.

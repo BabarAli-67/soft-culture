@@ -1,11 +1,12 @@
 "use client";
 
-import { firstPageFor } from "@/lib/nav";
+import { firstPageFor, roleMayOpen } from "@/lib/nav";
 import { useRouter, useSearchParams } from "next/navigation";
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { StaffUser } from "@sc/shared";
 import { ApiError } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
@@ -13,7 +14,7 @@ import { useSession } from "@/lib/session";
 const safeNext = (value: string | null): string | null => (value && value.startsWith("/") && !value.startsWith("//") ? value : null);
 
 export function SignInForm() {
-  const { signIn, status } = useSession();
+  const { signIn, status, user } = useSession();
   const router = useRouter();
   const params = useSearchParams();
   const emailId = useId();
@@ -23,10 +24,19 @@ export function SignInForm() {
 
   const next = safeNext(params.get("next"));
 
+  /**
+   * Back to the page they were asked to sign in for, unless their role cannot
+   * open it: landing straight on a "not allowed" page helps nobody.
+   */
+  const landing = useCallback(
+    (who: StaffUser) => (next !== null && roleMayOpen(who.role, next.split("?")[0] ?? next) ? next : firstPageFor(who.permissions)),
+    [next],
+  );
+
   // Someone who still has a session should not be looking at this page.
   useEffect(() => {
-    if (status === "in") router.replace(next ?? "/");
-  }, [status, router, next]);
+    if (status === "in" && user) router.replace(landing(user));
+  }, [status, user, router, landing]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -35,8 +45,7 @@ export function SignInForm() {
     setProblem(null);
     const form = new FormData(event.currentTarget);
     try {
-      const user = await signIn(String(form.get("email") ?? ""), String(form.get("password") ?? ""));
-      router.replace(next ?? firstPageFor(user.permissions));
+      router.replace(landing(await signIn(String(form.get("email") ?? ""), String(form.get("password") ?? ""))));
     } catch (error) {
       setProblem(
         error instanceof ApiError && error.status === 429

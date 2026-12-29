@@ -12,7 +12,7 @@ import { RedisThrottlerStorage } from "../src/redis/redis-throttler.storage.js";
 import { REDIS } from "../src/redis/redis.module.js";
 import { createDatabase, offlineRedis, startApp } from "./support.js";
 
-/** Staff sign-in (SC-4.1). Needs the PostgreSQL server in infra/docker-compose.yml. */
+/** Staff sign-in. Needs the PostgreSQL server in infra/docker-compose.yml. */
 
 const MINUTE = 60_000;
 const NOON = new Date("2026-12-23T07:00:00Z");

@@ -22,6 +22,8 @@ export const variables = {
   JWT_ACCESS_SECRET: "test-access-secret-0123456789abcdef",
   JWT_REFRESH_SECRET: "test-refresh-secret-0123456789abcdef",
   TRACK_TOKEN_SECRET: "test-tracking-secret-0123456789abcdef",
+  REORDER_TOKEN_SECRET: "test-reorder-secret-0123456789abcdef",
+  REVIEW_TOKEN_SECRET: "test-review-secret-0123456789abcdef",
   // Tests run one server, and this machine may have no Redis at all.
   REALTIME_ADAPTER: "memory",
 };

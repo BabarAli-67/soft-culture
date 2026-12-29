@@ -34,3 +34,15 @@ export class OrderMovedException extends ConflictException {
     super({ message: "This order was just changed by somebody else. Open it again to see where it is", members: { code: "ORDER_MOVED" } });
   }
 }
+
+/**
+ * The last use of a code went to somebody else between the cart and the
+ * button. Never reaches the customer as itself: the order is re-priced at full
+ * price and they are asked to confirm the new total.
+ */
+export class CouponGoneException extends Error {
+  constructor() {
+    super("That code has just been used up");
+    this.name = "CouponGoneException";
+  }
+}

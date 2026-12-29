@@ -3,7 +3,7 @@ import { orderTotals } from "@sc/shared";
 import { describe, expect, test } from "vitest";
 
 /**
- * The formula is MASTER_SPEC §6.5: total = Σ lines − discount + delivery + tax,
+ * The formula is total = Σ lines − discount + delivery + tax,
  * with tax worked out on everything before it and rounded half-up. These
  * properties hold for any cart the quote can produce, not only the ones a test
  * happens to write down.

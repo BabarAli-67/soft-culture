@@ -8,7 +8,7 @@ import type { Product } from "@sc/shared";
 import { formatPkr } from "@/lib/format";
 import { QuickAddButton } from "./QuickAddButton";
 
-/** Where a product's own page lives. The modal over it arrives in SC-2.6. */
+/** Where a product's own page lives. The modal over it arrives in . */
 export const productHref = (slug: string) => `/menu/${slug}`;
 
 /** A photo we can actually ask for: a path on this site, or a full web address. */

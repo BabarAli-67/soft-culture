@@ -17,7 +17,7 @@ function unitNow(product: Product, optionIds: readonly string[]): number {
  * Checks what is in the cart against the menu as it stands. A drink that has
  * left the menu, sold out, or lost one of the options it was ordered with is
  * flagged and left out of the subtotal; a price that has moved is shown as it
- * was and as it is, for the customer to accept (SC-2.7, AC-2.7-3).
+ * was and as it is, for the customer to accept (, AC-2.7-3).
  *
  * Nothing is removed on the customer's behalf: a cart they filled is theirs,
  * and a drink coming back into stock should still be waiting for them.

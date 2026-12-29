@@ -35,4 +35,10 @@ export interface CartState {
   priceChanges: Record<string, PriceChange>;
   /** Price changes the customer has seen and accepted. */
   acknowledged: string[];
+  /**
+   * A discount code the customer has typed. Kept so it survives a reload, and
+   * nothing more: what it is worth is never kept here, because only the server
+   * decides that, and it decides again when the order is placed.
+   */
+  couponCode: string | null;
 }

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Locks how the frozen Sections 1–3 look and behave (MASTER_SPEC §3, card SC-1.2).
+ * Locks how the frozen Sections 1–3 look and behave .
  * If a test fails, the page changed: fix the page, not the baseline.
  */
 

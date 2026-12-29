@@ -6,7 +6,7 @@ export const STAFF_NAMESPACE = "staff";
 /** One room per order. A customer only ever joins the room their pass names. */
 export const orderRoom = (code: string) => `order:${code}`;
 
-/** One room per branch, for the counter and the kitchen screen (SC-4.3, SC-4.4). */
+/** One room per branch, for the counter and the kitchen screen (, ). */
 export const branchRoom = (branchId: string) => `branch:${branchId}`;
 
 /** The one message either side gets: something moved, ask for the whole state again. */

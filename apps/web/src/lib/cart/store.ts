@@ -5,7 +5,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { clampQty, countOf, lineKey, MAX_LINES, MAX_PER_LINE, subtotalOf, tidyNote } from "./line";
 import type { CartLine, CartState, LineWarning, PriceChange } from "./types";
 
-/** Shared since SC-2.3. A change of shape must change the number. */
+/** Shared since . A change of shape must change the number. */
 export const KEY = "sc.cart.v1";
 const VERSION = 2;
 
@@ -20,9 +20,11 @@ export interface CartActions {
   clear: () => void;
   noteChecked: (warnings: Record<string, LineWarning>, priceChanges: Record<string, PriceChange>) => void;
   acknowledge: () => void;
+  /** Hold a typed code, or forget it. What it is worth is the server's business. */
+  setCoupon: (code: string | null) => void;
 }
 
-const EMPTY: CartState = { version: VERSION, lines: [], warnings: {}, priceChanges: {}, acknowledged: [] };
+const EMPTY: CartState = { version: VERSION, lines: [], warnings: {}, priceChanges: {}, acknowledged: [], couponCode: null };
 
 const isLine = (value: unknown): value is CartLine => {
   if (!value || typeof value !== "object") return false;
@@ -65,7 +67,10 @@ export function reviveLines(held: unknown): CartLine[] {
  * is an empty cart rather than a line nobody ordered.
  */
 export function migrateCart(held: unknown, from: number): CartState {
-  if (from >= VERSION) return { ...EMPTY, lines: reviveLines(held) };
+  if (from >= VERSION) {
+    const code = (held as { couponCode?: unknown })?.couponCode;
+    return { ...EMPTY, lines: reviveLines(held), couponCode: typeof code === "string" ? code : null };
+  }
   return EMPTY;
 }
 
@@ -121,6 +126,8 @@ export const useCart = create<CartState & CartActions>()(
 
       clear: () => set({ ...EMPTY }),
 
+      setCoupon: (code) => set({ couponCode: code }),
+
       noteChecked(warnings, priceChanges) {
         set({ warnings, priceChanges });
       },
@@ -155,8 +162,13 @@ export const useCart = create<CartState & CartActions>()(
       }),
       migrate: (held, from) => migrateCart(held, from),
       // Only the cart itself is worth keeping; a warning is about one moment.
-      partialize: (state) => ({ version: state.version, lines: state.lines, acknowledged: state.acknowledged }),
-      merge: (held, current) => ({ ...current, ...EMPTY, lines: reviveLines(held) }),
+      partialize: (state) => ({ version: state.version, lines: state.lines, acknowledged: state.acknowledged, couponCode: state.couponCode }),
+      merge: (held, current) => ({
+        ...current,
+        ...EMPTY,
+        lines: reviveLines(held),
+        couponCode: typeof (held as { couponCode?: unknown })?.couponCode === "string" ? (held as { couponCode: string }).couponCode : null,
+      }),
     },
   ),
 );

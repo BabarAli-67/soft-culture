@@ -10,6 +10,7 @@ import { formatPkr } from "@/lib/format";
 import { useCart } from "@/lib/cart/store";
 import { useLiveOrder } from "./live";
 import { OrderSteps } from "./OrderSteps";
+import { RiderMap } from "./RiderMap";
 import { ASK_FOR, paymentView, waitBefore } from "./payment-state";
 import { PaymentPanel } from "./PaymentPanel";
 import { recallPhone, releaseCart, rememberPhone } from "./remembered-phone";
@@ -197,6 +198,9 @@ export function OrderReceipt({ code, shopAddress, payWith }: OrderReceiptProps) 
       {receipt && receipt.status !== "PENDING_PAYMENT" && (
         <OrderSteps type={receipt.type} status={receipt.status} timeline={receipt.timeline} etaMinutes={receipt.etaMinutes} />
       )}
+      {receipt && receipt.status === "OUT_FOR_DELIVERY" && receipt.riderLocation ? (
+        <RiderMap lat={receipt.riderLocation.lat} lng={receipt.riderLocation.lng} updatedAt={receipt.riderLocation.updatedAt} />
+      ) : null}
       {receipt && <Details receipt={receipt} shopAddress={shopAddress} />}
       {receipt && (
         <p className="mt-6 text-ink/80" data-help>

@@ -31,6 +31,15 @@ export class PhoneCodesService {
     const branch = await this.prisma.branch.findUnique({ where: { slug }, select: { settings: { select: { codOtpRequired: true } } } });
     if (!branch?.settings) throw new NotFoundException("No such branch");
     if (!branch.settings.codOtpRequired) throw new PhoneCodeNotNeededException();
+    return this.issue(phone);
+  }
+
+  /** The same code flow as `send`, without the cash-on-delivery gate: used for the shop's own sign-in. */
+  async sendDirect(phone: string): Promise<PhoneCodeResponse> {
+    return this.issue(phone);
+  }
+
+  private async issue(phone: string): Promise<PhoneCodeResponse> {
 
     const now = this.clock.now();
     const code = String(randomInt(1_000_000)).padStart(6, "0");

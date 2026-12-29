@@ -13,6 +13,14 @@ export type QuoteResult =
 
 export type QuoteFulfilment = { type: "PICKUP" } | ({ type: "DELIVERY" } & Point);
 
+/** The code the customer typed, and the phone the per-customer limit counts by. */
+export interface Coupon {
+  code: string | null;
+  phone: string | null;
+}
+
+export const NO_COUPON: Coupon = { code: null, phone: null };
+
 export const requestLines = (lines: readonly CartLine[]) =>
   lines.map(({ productId, optionIds, qty, note, unitPricePaisa }) => ({
     ...{ productId, optionIds, qty, seenUnitPricePaisa: unitPricePaisa },
@@ -22,7 +30,12 @@ export const requestLines = (lines: readonly CartLine[]) =>
 /** Long enough to skip the steps in between when someone taps + a few times. */
 const PAUSE = 250;
 
-async function ask(lines: readonly CartLine[], fulfilment: QuoteFulfilment, signal: AbortSignal): Promise<QuoteResult> {
+async function ask(
+  lines: readonly CartLine[],
+  fulfilment: QuoteFulfilment,
+  signal: AbortSignal,
+  coupon: Coupon,
+): Promise<QuoteResult> {
   const lineKeys = lines.map((line) => line.key);
   let distanceKm: number | undefined;
   if (fulfilment.type === "DELIVERY") {
@@ -32,7 +45,19 @@ async function ask(lines: readonly CartLine[], fulfilment: QuoteFulfilment, sign
     ({ distanceKm } = delivery.value);
     if (!delivery.value.inRange) return { kind: "too-far", distanceKm, maxRadiusKm: delivery.value.maxRadiusKm };
   }
-  const cart = await post("/cart/quote", { lines: requestLines(lines), fulfilment }, cartQuoteResponseSchema, { signal });
+  const cart = await post(
+    "/cart/quote",
+    {
+      lines: requestLines(lines),
+      fulfilment,
+      // The code and the phone go up because the server decides what a code is
+      // worth, and the per-customer limit is counted by phone.
+      ...(coupon.code === null ? {} : { couponCode: coupon.code }),
+      ...(coupon.phone === null || coupon.phone === "" ? {} : { phone: coupon.phone }),
+    },
+    cartQuoteResponseSchema,
+    { signal },
+  );
   if (!cart.ok) return { kind: "refused", problem: cart.problem, lineKeys };
   return { kind: "ready", quote: cart.value, distanceKm };
 }
@@ -41,16 +66,19 @@ async function ask(lines: readonly CartLine[], fulfilment: QuoteFulfilment, sign
  * The server's prices for this cart, asked for again whenever the cart changes,
  * in this tab or another, or the address does.
  */
-export function useQuote(lines: readonly CartLine[], fulfilment: QuoteFulfilment) {
+export function useQuote(lines: readonly CartLine[], fulfilment: QuoteFulfilment, coupon: Coupon = NO_COUPON) {
   const [tries, setTries] = useState(0);
   const [held, setHeld] = useState<{ id: string; result: QuoteResult } | null>(null);
-  const id = useMemo(() => JSON.stringify([requestLines(lines), fulfilment, tries]), [lines, fulfilment, tries]);
+  const id = useMemo(
+    () => JSON.stringify([requestLines(lines), fulfilment, tries, coupon.code, coupon.phone]),
+    [lines, fulfilment, tries, coupon.code, coupon.phone],
+  );
 
   useEffect(() => {
     if (lines.length === 0) return;
     const stop = new AbortController();
     const timer = setTimeout(() => {
-      ask(lines, fulfilment, stop.signal)
+      ask(lines, fulfilment, stop.signal, coupon)
         .catch((): QuoteResult => ({ kind: "offline" }))
         .then((result) => {
           if (!stop.signal.aborted) setHeld({ id, result });

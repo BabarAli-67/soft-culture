@@ -23,7 +23,7 @@ export interface ProductDetailProps {
   compact?: boolean;
   /**
    * A line being edited: its options, quantity and note fill the form, and
-   * adding puts the new choices in its place rather than beside it (SC-2.7).
+   * adding puts the new choices in its place rather than beside it.
    */
   startFrom?: Pick<CartLine, "key" | "optionIds" | "qty" | "note">;
 }

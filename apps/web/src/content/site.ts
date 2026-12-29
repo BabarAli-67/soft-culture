@@ -4,7 +4,7 @@ export const SITE = {
   description:
     "Soft Culture pours coffee, iced coffee, teas, mocktails and energizers — slow-pulled, softly obsessed, and poured to order.",
   categories: ["Coffee", "Iced Coffee", "Teas", "Mocktails", "Energizer"],
-  // The primary navigation (MASTER_SPEC §3.1). `flag` names the entry in
+  // The primary navigation . `flag` names the entry in
   // src/lib/flags.ts that must be on before the link is shown, so the header
   // never links to a page that has not been built yet.
   nav: [

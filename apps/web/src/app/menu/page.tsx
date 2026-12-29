@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ProductCard } from "@/components/sections/products/ProductCard";
 import { CategoryRail } from "./CategoryRail";
+import { FavouritesRow } from "./FavouritesRow";
 import { MenuControls } from "./MenuControls";
 import { MenuJsonLd } from "./MenuJsonLd";
 import { applyFilters, countProducts, NO_FILTERS, readFilters } from "./filters";
@@ -65,6 +66,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
         {/* The home page's header and footer both link here with #menu. */}
         {menu && sections.length > 0 ? (
           <div id="menu" className="mx-auto mt-8 max-w-6xl px-5 sm:px-10 lg:px-16">
+            <FavouritesRow />
             <CategoryRail sections={sections} current={filters.cat} />
 
             <div className="mt-14">

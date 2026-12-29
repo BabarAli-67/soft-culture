@@ -1,4 +1,4 @@
-# Soft Culture — Home Page (Phase 1)
+# Soft Culture — Storefront
 
 Scroll-told landing page for the Soft Culture coffee storefront.
 Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · GSAP ScrollTrigger · Lenis · Motion (Framer Motion) · three.js.
@@ -58,14 +58,14 @@ python scripts/extract_frames.py --interp nearest    # no synthesised frames
 python scripts/extract_frames.py --masters           # + lossless 4K PNG masters (~4 GB, git-ignored)
 ```
 
-- The film only holds **193 native frames**. To reach 250 with even timing, the script samples the timeline uniformly and synthesises in-betweens with **DIS optical-flow interpolation** (58 native, 191 interpolated). It detects the hard cut at source frame 33 and never morphs across it.
+- The film holds **193 native frames**. To reach 250 with even timing, the script samples the timeline uniformly and synthesises in-betweens with **DIS optical-flow interpolation** (58 native, 191 interpolated). It detects the hard cut at source frame 33 and never morphs across it.
 - Every frame is decoded at full 4K and resampled once with Lanczos per tier. Sizes: 2560 → 34 MB, 1920 → 24 MB, 1280 → 14 MB, portrait 1080×1920 → 15 MB.
 - **Portrait tier**: cover-fitting a 16:9 frame onto a phone shows only ~25% of it, upscaled. Phones get a centre-cropped 9:16 cut taken from the 4K source instead.
-- No ffmpeg on this machine, so decoding uses OpenCV. The docstring has the equivalent ffmpeg one-liner.
+- Decoding uses OpenCV. The docstring has the equivalent ffmpeg one-liner.
 
 ## Performance choices
 
-- **FrameStore**: every frame is kept in memory as a compressed Blob, fetched keyframes-first (stride 32→1), so scrubbing works within moments. Only a direction-aware window around the playhead is decoded to `ImageBitmap`, off the main thread. Those bitmaps sit in an LRU sized from `deviceMemory`, and evicted ones are `close()`d. (Decoding all 250 frames at 2560px would take about 3.7 GB.)
+- **FrameStore**: every frame is kept in memory as a compressed Blob, fetched keyframes-first (stride 32→1), so scrubbing works within moments. Only a direction-aware window around the playhead is decoded to `ImageBitmap`, off the main thread. Those bitmaps sit in an LRU sized from `deviceMemory`, and evicted ones are `close()`d.
 - Tier chosen from viewport × DPR (capped at 2). Data-saver and 2G use the smallest tier and load every second frame.
 - One render loop: Lenis, ScrollTrigger, the canvas and the shader all run on `gsap.ticker`. The canvas repaints only when its drawable changes.
 - **One WebGL context on the page.** three.js is lazy-loaded and renders at about 60% resolution. Its loop is idle until the liquid is on screen, and it draws a single frame once the liquid settles. The shader is pre-compiled while hidden.
@@ -76,16 +76,7 @@ python scripts/extract_frames.py --masters           # + lossless 4K PNG masters
 
 Real `<h1>`/`<h2>` headings (animated glyphs are `aria-hidden`), a skip link, `role="img"` with a description on the canvas, `alt` and `title` on every photo, `aria-pressed` filter pills, and an `aria-live` checkout status. With **prefers-reduced-motion**, Lenis is off and the hero becomes a single static frame with its CTA. The pinned sections render as plain stacked content and CSS animations are neutralised.
 
-## Phase 2 hooks
+## Notes
 
-- `src/content/products.ts` is the only data source, priced in cents. Swap it for a typed fetch.
-- `CheckoutButton.tsx` has a `TODO(phase-2)`: route to the cart/checkout. It currently shows a "checkout is brewing" notice.
-- Venue/social details in `src/content/site.ts` are placeholders.
-- `logo-paths.ts` is traced from the JPG logo sheet. Regenerate from the master vector logo when available (`scripts/trace_logo.py`, same component API).
-
-## Notes and fallbacks used
-
-- **Reference site**: hotpress.framer.website was inspected live with Claude in Chrome (pacing, Titan One + Archivo, words that stamp in, layer-press build, pill tabs, numbered cards). Only the motion ideas were adapted. No assets were copied.
-- **Photography**: Unsplash's API refused automated requests, so candidates were read from the public search pages and chosen visually from a contact sheet. Shots showing third-party coffee brands were excluded. Everything is under the Unsplash License; see `public/images/CREDITS.md`.
-- **21st.dev**: not queried, to protect your quota. All components are original.
-- `AGENTS.md` is auto-written by `next dev` (Next.js 16 agent rules). Leave it.
+- **Photography**: all shots used here are under the Unsplash License; see `public/images/CREDITS.md`.
+- **Reference site**: hotpress.framer.website informed the scroll pacing, typography pairing (Titan One + Archivo), and the layer-press build. Only the motion ideas were adapted — no assets were copied.

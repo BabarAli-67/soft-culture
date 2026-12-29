@@ -1,0 +1,83 @@
+# Production. Postgres and Redis are managed services, not containers: this file
+# runs the three apps and points them at whatever DATABASE_URL and REDIS_URL say.
+#
+#   docker compose -f infra/docker-compose.prod.yml --env-file infra/prod.env up -d
+#
+# Every secret comes from the env file, which is never committed. See
+# apps/api/.env.example for what each value means, and docs/ops/runbook.md.
+name: soft-culture
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+services:
+  api:
+    image: ${API_IMAGE:-soft-culture-api:latest}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL to the managed Postgres}
+      REDIS_URL: ${REDIS_URL:?set REDIS_URL to the managed Redis}
+      CORS_ORIGINS: ${CORS_ORIGINS:?set CORS_ORIGINS}
+      ADMIN_ORIGIN: ${ADMIN_ORIGIN:?set ADMIN_ORIGIN}
+      API_PUBLIC_URL: ${API_PUBLIC_URL:?set API_PUBLIC_URL}
+      STOREFRONT_URL: ${STOREFRONT_URL:?set STOREFRONT_URL}
+      # One hop: the load balancer in front. More if there is a CDN as well.
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET}
+      TRACK_TOKEN_SECRET: ${TRACK_TOKEN_SECRET:?set TRACK_TOKEN_SECRET}
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:?set REVALIDATE_SECRET}
+      GOOGLE_MAPS_SERVER_KEY: ${GOOGLE_MAPS_SERVER_KEY:-}
+      SAFEPAY_API_KEY: ${SAFEPAY_API_KEY:-}
+      SAFEPAY_SECRET_KEY: ${SAFEPAY_SECRET_KEY:-}
+      SAFEPAY_WEBHOOK_SECRET: ${SAFEPAY_WEBHOOK_SECRET:-}
+      SAFEPAY_ENVIRONMENT: ${SAFEPAY_ENVIRONMENT:-production}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-}
+      STORAGE_ENDPOINT: ${STORAGE_ENDPOINT:-}
+      STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:-}
+      STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:-}
+      STORAGE_PUBLIC_URL: ${STORAGE_PUBLIC_URL:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      DEPLOY_ENV: ${DEPLOY_ENV:-production}
+      RELEASE_NAME: ${RELEASE_NAME:-}
+    ports:
+      - "127.0.0.1:4000:4000"
+    # The load balancer takes a container out of rotation on this.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/v1/health').then((r) => { if (!r.ok) process.exitCode = 1; })"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+  web:
+    image: ${WEB_IMAGE:-soft-culture-web:latest}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  admin:
+    image: ${ADMIN_IMAGE:-soft-culture-admin:latest}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3001:3001"

@@ -4,7 +4,7 @@ import { phoneSchema } from "./common.js";
 import { phoneCodeSchema } from "./payment.js";
 
 /**
- * Staff sign-in and the customer phone code (SC-4.1). Answers carry no secret
+ * Staff sign-in and the customer phone code. Answers carry no secret
  * beyond the access pass itself: the refresh pass lives in a cookie the browser
  * cannot read.
  */

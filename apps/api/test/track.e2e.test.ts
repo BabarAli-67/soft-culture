@@ -262,7 +262,7 @@ describe("AC-3.7-1 the live connection", () => {
     }
   });
 
-  test("keeps the staff room shut until staff can sign in", async () => {
+  test("keeps the staff room shut to anyone who is not signed in as staff", async () => {
     const socket = io(`${started.url}/staff`, { transports: ["websocket"], reconnection: false });
     sockets.add(socket);
     const refused = await new Promise<unknown>((resolve, reject) => {
@@ -272,7 +272,8 @@ describe("AC-3.7-1 the live connection", () => {
         resolve(payload);
       });
     });
-    expect(refused).toEqual({ reason: "NO_STAFF_SIGN_IN" });
+    // Who is let in, and what they then hear, is in admin-orders.e2e.test.ts.
+    expect(refused).toEqual({ reason: "NOT_SIGNED_IN" });
   });
 
   test("tells every tab open on the same order", async () => {

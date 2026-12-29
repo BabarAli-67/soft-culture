@@ -1,4 +1,4 @@
--- Payments (SC-3.4): one row for each try at paying, and the codes sent to phones
+-- Payments: one row for each try at paying, and the codes sent to phones
 -- before a cash order.
 
 -- CreateTable

@@ -3,6 +3,7 @@ import {
   assertPaymentTransition,
   assertTransition,
   nextStatuses,
+  triggerFor,
   ORDER_STATUSES,
   ORDER_TYPES,
   type OrderStatus,
@@ -13,7 +14,7 @@ import {
   type Trigger,
 } from "../src/index.js";
 
-/** Typed out from MASTER_SPEC §6.5, not derived from the code. */
+/** Typed out from MASTER_SPEC, not derived from the code. */
 const LEGAL: [from: OrderStatus, to: OrderStatus, by: Trigger, types: OrderType[]][] = [
   ["PENDING_PAYMENT", "PLACED", "system", ["DELIVERY", "PICKUP"]],
   ["PENDING_PAYMENT", "CANCELLED", "system", ["DELIVERY", "PICKUP"]],
@@ -84,4 +85,13 @@ test("AC-1.4-3 payment transitions", () => {
       } else expect(() => attempt(from, to), `${from} to ${to}`).toThrow(expect.objectContaining({ code: "ILLEGAL_TRANSITION" }));
     }
   expect(allowed.sort()).toEqual(legal.sort());
+});
+
+test("triggerFor names the right a move needs, and nothing for a move that cannot happen", () => {
+  // A move the type allows: the right that may make it.
+  expect(triggerFor("READY", "OUT_FOR_DELIVERY", "DELIVERY")).toBe("delivery.assign");
+  // The same move on a pickup order: there is no such move.
+  expect(triggerFor("READY", "OUT_FOR_DELIVERY", "PICKUP")).toBeNull();
+  // A move that is not in the table at all.
+  expect(triggerFor("DELIVERED", "PLACED", "DELIVERY")).toBeNull();
 });

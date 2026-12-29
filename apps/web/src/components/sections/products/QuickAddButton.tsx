@@ -8,7 +8,7 @@ import { needsChoosing } from "./featured";
 
 /**
  * The + on a card. A drink with nothing to choose goes straight in; one with a
- * required choice opens its page instead, where the options live (SC-2.6).
+ * required choice opens its page instead, where the options live.
  */
 export function QuickAddButton({ product, href }: { product: Product; href: string }) {
   const router = useRouter();

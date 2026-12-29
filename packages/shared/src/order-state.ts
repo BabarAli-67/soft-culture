@@ -1,7 +1,7 @@
 import { DomainError } from "./errors.js";
 import type { Permission } from "./rbac.js";
 
-/** Order and payment life cycles: MASTER_SPEC §6.5. */
+/** Order and payment life cycles: see the spec. */
 
 export const ORDER_TYPES = ["DELIVERY", "PICKUP"] as const;
 export type OrderType = (typeof ORDER_TYPES)[number];
@@ -61,6 +61,18 @@ export class OrderStateError extends DomainError<OrderStateErrorCode> {
 /** The statuses an order of this type can move to next. */
 export function nextStatuses(from: OrderStatus, orderType: OrderType): OrderStatus[] {
   return ORDER_TRANSITIONS[from].filter((next) => !next.type || next.type === orderType).map((next) => next.to);
+}
+
+/**
+ * The right a move needs, or null when an order simply cannot make that move.
+ *
+ * The staff screens use this to work out which buttons to show, and the server
+ * uses it to pick the right to check before it moves anything.
+ */
+export function triggerFor(from: OrderStatus, to: OrderStatus, orderType: OrderType): Trigger | null {
+  const transition = ORDER_TRANSITIONS[from].find((next) => next.to === to);
+  if (!transition || (transition.type && transition.type !== orderType)) return null;
+  return transition.by;
 }
 
 /**

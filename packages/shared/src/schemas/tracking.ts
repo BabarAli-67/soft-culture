@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ORDER_STATUSES, type OrderStatus, type OrderType } from "../order-state.js";
 import { orderReceiptResponseSchema } from "./checkout.js";
-import { orderCodeSchema, phoneSchema, timestampSchema } from "./common.js";
+import { coordinatesSchema, orderCodeSchema, phoneSchema, timestampSchema } from "./common.js";
 
 /** GET /v1/orders/:code/track?phone= */
 
@@ -23,6 +23,8 @@ export const trackingResponseSchema = orderReceiptResponseSchema.extend({
   trackingToken: z.string().min(1),
   /** When that pass stops working, so the page can quietly fetch a new one. */
   tokenExpiresAt: timestampSchema,
+  /** Where the rider's phone was last reported, while the order is on the way. */
+  riderLocation: coordinatesSchema.extend({ updatedAt: timestampSchema }).nullable().optional(),
 });
 
 /**

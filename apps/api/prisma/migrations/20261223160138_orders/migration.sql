@@ -154,7 +154,7 @@ ALTER TABLE "order_item_add_ons" ADD CONSTRAINT "order_item_add_ons_orderItemId_
 -- AddForeignKey
 ALTER TABLE "order_status_history" ADD CONSTRAINT "order_status_history_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "orders"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- Rules Prisma cannot describe (MASTER_SPEC 6.4). Money is never negative, a
+-- Rules Prisma cannot describe . Money is never negative, a
 -- discount never exceeds the lines, and the total is exactly the formula in
 -- 6.5: sum of lines - discount + delivery + tax.
 ALTER TABLE "orders"

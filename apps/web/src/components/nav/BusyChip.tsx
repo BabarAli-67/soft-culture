@@ -1,7 +1,7 @@
 /**
  * How long the bar is taking right now. The blueprint drew this over the hero,
- * but the hero is frozen (MASTER_SPEC §3, decision C-02), so it lives here.
- * SC-4.4 makes the number follow the kitchen's real load.
+ * but the hero is frozen , so it lives here.
+ *  makes the number follow the kitchen's real load.
  */
 export function BusyChip({ minutes, className = "" }: { minutes: number; className?: string }) {
   if (minutes <= 0) return null;

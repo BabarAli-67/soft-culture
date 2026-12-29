@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { ENV, type Env } from "../../config/env.js";
 
-/** How a one-time code reaches a phone. SC-3.6 replaces the stand-in below with WhatsApp or SMS. */
+/** How a one-time code reaches a phone.  replaces the stand-in below with WhatsApp or SMS. */
 export abstract class CodeSender {
   abstract send(phone: string, code: string): Promise<void>;
 }

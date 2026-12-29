@@ -1,6 +1,6 @@
 # @sc/shared
 
-The business rules of Soft Culture, in one place for the storefront, admin and API (guardrail G-04). If a rule about price, delivery, order status or permissions is needed anywhere, import it from here. Do not rewrite it.
+The business rules of Soft Culture, in one place for the storefront, admin and API. If a rule about price, delivery, order status or permissions is needed anywhere, import it from here. Do not rewrite it.
 
 | File | Rules |
 |---|---|
@@ -9,7 +9,7 @@ The business rules of Soft Culture, in one place for the storefront, admin and A
 | `pricing.ts` | Line price, add-on group rules, order totals |
 | `delivery.ts` | Fee per started km, radius, minimum fee, free delivery |
 | `order-state.ts` | Order and payment life cycles |
-| `rbac.ts` | Roles, blueprint §5 matrix, permissions |
+| `rbac.ts` | Roles, permissions matrix |
 | `schemas/` | Request and response shapes of the public API |
 
 ```ts

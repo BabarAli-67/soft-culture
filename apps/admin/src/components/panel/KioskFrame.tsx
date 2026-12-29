@@ -25,7 +25,7 @@ export function KioskFrame({ children }: { children: ReactNode }) {
   }
 
   return (
-    <main id="main" className="min-h-dvh px-8 py-8">
+    <main id="main" className="h-dvh px-6 py-5">
       {children}
     </main>
   );

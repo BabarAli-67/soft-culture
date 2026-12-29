@@ -4,13 +4,14 @@
  * single offset of +05:00 with no summer time since 2009.
  */
 
-export const RANGES = ["today", "7d", "30d", "custom"] as const;
+export const RANGES = ["today", "7d", "30d", "all", "custom"] as const;
 export type RangeKey = (typeof RANGES)[number];
 
 export const RANGE_LABELS: Record<RangeKey, string> = {
   today: "Today",
   "7d": "Last 7 days",
   "30d": "Last 30 days",
+  all: "All time",
   custom: "Custom",
 };
 
@@ -39,6 +40,8 @@ export function rangeDays(key: RangeKey, now: Date, custom?: Partial<DateRange>)
   const today = karachiDay(now);
   if (key === "today") return { from: today, to: today };
   if (key === "custom") return { from: custom?.from ?? today, to: custom?.to ?? today };
+  // The day the shop opened its doors, as the API reckons it.
+  if (key === "all") return { from: "2026-01-01", to: today };
   const days = key === "7d" ? 7 : 30;
   // Seven days means today and the six before it, not today plus seven.
   return { from: karachiDay(new Date(karachiStart(today).getTime() - (days - 1) * DAY)), to: today };

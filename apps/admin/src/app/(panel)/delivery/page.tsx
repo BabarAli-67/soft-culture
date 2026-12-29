@@ -9,7 +9,7 @@ export default async function DeliveryPage() {
   await requireRight("delivery.view");
   return (
     <Allowed permission="delivery.view">
-      <Placeholder title="Delivery and riders" arrives="SC-5.5">
+      <Placeholder title="Delivery and riders" arrives="">
         Who is out on a delivery, and what is waiting to go.
       </Placeholder>
     </Allowed>

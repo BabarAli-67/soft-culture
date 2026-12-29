@@ -15,7 +15,7 @@ import type { NavData } from "./nav-items";
 import { useHeroPassed } from "./useHeroPassed";
 
 /**
- * The site header (MASTER_SPEC §3.1). Transparent over the hero film, solid once
+ * The site header . Transparent over the hero film, solid once
  * the hero has scrolled past — the old mix-blend-difference inverted the page
  * underneath, which no longer works over a white menu page.
  *

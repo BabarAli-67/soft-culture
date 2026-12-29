@@ -48,10 +48,12 @@ interface ReviewProps {
   etaMinutes: number;
   onPickup: () => void;
   onRetry: () => void;
+  /** Drops a code the server refused, so the order can go through without it. */
+  onDropCoupon?: () => void;
 }
 
 /** The order as the shop will charge it. No price here is worked out in the browser. */
-export function Review({ result, type, needsPin, etaMinutes, onPickup, onRetry }: ReviewProps) {
+export function Review({ result, type, needsPin, etaMinutes, onPickup, onRetry, onDropCoupon }: ReviewProps) {
   const pickup = (
     <button type="button" onClick={onPickup} className="mt-3 font-bold underline underline-offset-4">
       Switch to pickup
@@ -126,7 +128,12 @@ export function Review({ result, type, needsPin, etaMinutes, onPickup, onRetry }
           <Lines quote={result.quote} />
           <dl className="mt-3 space-y-2 border-t border-ink/15 pt-3">
             <Row label="Drinks" value={formatPkr(result.quote.subtotalPaisa)} />
-            {result.quote.discountPaisa > 0 && <Row label="Discount" value={`− ${formatPkr(result.quote.discountPaisa)}`} />}
+            {result.quote.discountPaisa > 0 && (
+              <Row
+                label={result.quote.coupon?.ok === true ? `Discount, ${result.quote.coupon.code}` : "Discount"}
+                value={`− ${formatPkr(result.quote.discountPaisa)}`}
+              />
+            )}
             {type === "DELIVERY" && (
               <Row
                 label={result.distanceKm === undefined ? "Delivery" : `Delivery, ${result.distanceKm.toFixed(1)} km`}
@@ -136,6 +143,22 @@ export function Review({ result, type, needsPin, etaMinutes, onPickup, onRetry }
             {result.quote.taxPaisa > 0 && !needsPin && <Row label="Tax" value={formatPkr(result.quote.taxPaisa)} />}
             {!needsPin && <Row strong label="Total" value={formatPkr(result.quote.totalPaisa)} />}
           </dl>
+          {result.quote.coupon?.ok === false && (
+            <p role="status" className="mt-3 rounded-2xl bg-milk px-4 py-3 text-sm text-mocha">
+              {result.quote.coupon.code}: {result.quote.coupon.says}{" "}
+              {onDropCoupon === undefined ? null : (
+                <button type="button" onClick={onDropCoupon} className="underline underline-offset-2">
+                  Take it off
+                </button>
+              )}
+            </p>
+          )}
+          {result.quote.coupon?.ok === true && result.quote.coupon.deliveryOffPaisa > 0 && (
+            <p role="status" className="mt-3 text-sm text-ink/70">
+              {result.quote.coupon.code}: {result.quote.coupon.says}
+            </p>
+          )}
+
           {etaMinutes > 0 && (
             <p className="mt-3 text-sm text-ink/70">
               {type === "PICKUP" ? `Ready in about ${etaMinutes} minutes.` : `Leaves the shop in about ${etaMinutes} minutes.`}

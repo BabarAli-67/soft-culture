@@ -21,6 +21,9 @@ const optional = <T extends z.ZodType>(schema: T) => z.preprocess((value) => (ty
 const JAZZCASH = ["JAZZCASH_MERCHANT_ID", "JAZZCASH_PASSWORD", "JAZZCASH_INTEGRITY_SALT"] as const;
 const JAZZCASH_NEEDS = [...JAZZCASH, "API_PUBLIC_URL", "STOREFRONT_URL"] as const;
 
+/** What object storage needs. All of it, or none, and then photos are kept here. */
+const STORAGE = ["STORAGE_BUCKET", "STORAGE_ENDPOINT", "STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY", "STORAGE_PUBLIC_URL"] as const;
+
 /** What each other payment company needs. All of a row, or none of it. */
 const PROVIDER_NEEDS = [
   { set: ["EASYPAISA_STORE_ID", "EASYPAISA_HASH_KEY"], also: ["API_PUBLIC_URL"] },
@@ -49,11 +52,15 @@ const envSchema = z
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
     JWT_ACCESS_SECRET: secret,
     JWT_REFRESH_SECRET: secret,
-    /** Signs the short-lived pass that opens the live updates for one order (SC-3.7). */
+    /** Signs the short-lived pass that opens the live updates for one order. */
     TRACK_TOKEN_SECRET: secret,
+    /** Signs a 30-day one-tap reorder link the WhatsApp receipt carries. */
+    REORDER_TOKEN_SECRET: secret,
+    /** Signs the one-tap review link sent after delivery. */
+    REVIEW_TOKEN_SECRET: secret,
     /** "redis" shares live messages between copies of the API; "memory" is one server only. */
     REALTIME_ADAPTER: z.enum(["redis", "memory"]).default("redis"),
-    /** Where the staff panel lives. Only this site may spend an admin session (SC-4.1). */
+    /** Where the staff panel lives. Only this site may spend an admin session. */
     ADMIN_ORIGIN: origin,
     /** The first super admin. The seed prints a one-time password for it, once. */
     SEED_ADMIN_EMAIL: optional(z.string().trim().toLowerCase().pipe(z.email())),
@@ -79,9 +86,32 @@ const envSchema = z
     SAFEPAY_CHECKOUT_URL: optional(url("https:")),
     // PAISA sends 1250 for Rs 12.50. Getting this wrong charges 100 times too much or too little.
     SAFEPAY_AMOUNT_UNIT: z.enum(["PAISA", "RUPEE"]).default("PAISA"),
+    /**
+     * Where product photos go. With all five set, the panel uploads
+     * straight to S3-compatible storage; with none, the API takes the bytes
+     * itself and keeps them in STORAGE_LOCAL_DIR.
+     */
+    STORAGE_BUCKET: optional(z.string().trim().min(1)),
+    STORAGE_ENDPOINT: optional(url("https:", "http:")),
+    STORAGE_REGION: z.string().trim().default("auto"),
+    STORAGE_ACCESS_KEY: optional(z.string().trim().min(1)),
+    STORAGE_SECRET_KEY: optional(z.string().trim().min(1)),
+    /** The address those photos are read from, usually a CDN in front of the bucket. */
+    STORAGE_PUBLIC_URL: optional(origin),
+    STORAGE_LOCAL_DIR: z.string().trim().default("var/uploads"),
+    /** Lets the API tell the shop website to refresh its menu. Both sides hold it. */
+    REVALIDATE_SECRET: optional(secret),
+    /* Error reporting and alerting. All optional: with no DSN nothing
+       is sent anywhere, which is what development and the tests want. */
+    SENTRY_DSN: optional(url("https:")),
+    SENTRY_TRACES_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0.1),
+    /** Which deployment this is: production, staging. Shown against every report. */
+    DEPLOY_ENV: optional(z.string().trim().min(1)),
+    /** The version being run, usually the commit. Lets a report name a release. */
+    RELEASE_NAME: optional(z.string().trim().min(1)),
   })
   .superRefine((env, context) => {
-    for (const name of ["JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET", "TRACK_TOKEN_SECRET"] as const) {
+    for (const name of ["JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET", "TRACK_TOKEN_SECRET", "REORDER_TOKEN_SECRET", "REVIEW_TOKEN_SECRET"] as const) {
       if (env.NODE_ENV === "production" && env[name].startsWith(PLACEHOLDER)) {
         context.addIssue({ code: "custom", path: [name], message: "Still the example value" });
       }
@@ -90,6 +120,12 @@ const envSchema = z
       if (JAZZCASH.some((name) => env[name])) {
         for (const name of names.filter((name) => !env[name])) context.addIssue({ code: "custom", path: [name], message: `Needed for ${label}` });
       }
+    }
+    if (STORAGE.some((name) => env[name])) {
+      for (const name of STORAGE.filter((name) => !env[name])) context.addIssue({ code: "custom", path: [name], message: "Needed for object storage" });
+    }
+    if (env.STORAGE_BUCKET === undefined && env.API_PUBLIC_URL === undefined && env.NODE_ENV === "production") {
+      context.addIssue({ code: "custom", path: ["API_PUBLIC_URL"], message: "Needed to hand out upload links while object storage is not set up" });
     }
     for (const { set, also } of PROVIDER_NEEDS) {
       if (!set.some((name) => env[name])) continue;

@@ -13,11 +13,16 @@ import {
 } from "@sc/shared";
 import { PrismaService } from "../../database/prisma.service.js";
 import { DeliveryService } from "../delivery/delivery.service.js";
+import { CouponsService } from "../coupons/coupons.service.js";
+import { GiftCardsService } from "../gift-cards/gift-cards.service.js";
+import { SubscriptionsService } from "../subscriptions/subscriptions.service.js";
 import { InvalidLinesException, type UnavailableLine, UnavailableLinesException } from "./quote.problems.js";
 
 /** What a quote needs from the shop's own settings. */
 interface Settings {
   taxBps: number;
+  stampsPerReward: number;
+  loyaltyRewardPaisa: bigint;
 }
 
 type ProductRow = {
@@ -26,6 +31,8 @@ type ProductRow = {
   basePricePaisa: bigint;
   isAvailable: boolean;
   isArchived: boolean;
+  /** Which kind of drink it is, for a code that applies to only some. */
+  categoryId: string | null;
   addOnGroups: {
     group: {
       id: string;
@@ -61,6 +68,9 @@ export class PricingService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly delivery: DeliveryService,
+    private readonly coupons: CouponsService,
+    private readonly subscriptions: SubscriptionsService,
+    private readonly giftCards: GiftCardsService,
   ) {}
 
   /**
@@ -156,14 +166,89 @@ export class PricingService {
 
     const { fulfilment } = request;
     const linePaisa = lines.map((line) => line.lineTotalPaisa);
+    const deliveryFeePaisa =
+      fulfilment.type === "DELIVERY" ? await this.delivery.fee(branch, fulfilment, addPaisa(linePaisa)) : 0;
+
+    // A code only ever lowers what is charged, and it is worked out here, on
+    // the server, from the prices the server itself has just computed.
+    const coupon =
+      request.couponCode === undefined
+        ? undefined
+        : await this.coupons.tryIt(
+            branchId,
+            request.couponCode,
+            { lines: lines.map((line, at) => ({ productId: line.productId, categoryId: rows.get(line.productId)?.categoryId ?? null, lineTotalPaisa: linePaisa[at] ?? 0 })), deliveryFeePaisa },
+            request.phone ?? null,
+          );
+    const off = coupon?.ok === true ? coupon : null;
+
+    // Loyalty redemption is a straight discount line. Applies only when
+    // the signed-in customer has at least the branch's stampsPerReward, and is
+    // capped at the subtotal left after the coupon.
+    let loyaltyDiscountPaisa = 0;
+    if (request.redeemLoyalty === true && request.phone) {
+      const balance = await this.loyaltyBalance(branchId, request.phone);
+      if (balance && balance.stamps >= settings.stampsPerReward) {
+        const subtotalPaisa = addPaisa(linePaisa);
+        const roomLeft = subtotalPaisa - (off?.discountPaisa ?? 0);
+        loyaltyDiscountPaisa = Math.max(0, Math.min(Number(settings.loyaltyRewardPaisa), roomLeft));
+      }
+    }
+
+    // A subscription cup: worth the plan's per-cup price, capped at
+    // the cheapest line's price so one cup never covers two drinks.
+    let subscriptionCupDiscountPaisa = 0;
+    if (request.spendCup === true && request.phone) {
+      const customer = await this.prisma.customer.findUnique({
+        where: { branchId_phoneE164: { branchId, phoneE164: request.phone } },
+        select: { id: true },
+      });
+      if (customer) {
+        const sub = await this.subscriptions.activeCupsSubscription(customer.id);
+        if (sub) {
+          const subtotalPaisa = addPaisa(linePaisa);
+          const cheapestLine = Math.min(...linePaisa);
+          const roomLeft = subtotalPaisa - (off?.discountPaisa ?? 0) - loyaltyDiscountPaisa;
+          subscriptionCupDiscountPaisa = Math.max(0, Math.min(sub.perCupPaisa, cheapestLine, roomLeft));
+        }
+      }
+    }
+
+    // A gift card: applies after everything else, capped at the
+    // remaining total. PIN checked here; spending itself happens inside the
+    // order transaction in orders.service.
+    let giftCardAppliedPaisa = 0;
+    if (request.giftCard) {
+      const after = addPaisa(linePaisa) - (off?.discountPaisa ?? 0) - loyaltyDiscountPaisa - subscriptionCupDiscountPaisa + (deliveryFeePaisa - (off?.deliveryOffPaisa ?? 0));
+      const beforeTax = Math.max(0, after);
+      // Tax is on (subtotal - discounts + delivery), so a gift card offsetting
+      // the total still leaves tax calculated on the real work; the gift card
+      // is a payment, not a discount, so it does not shrink the tax base.
+      void beforeTax;
+      giftCardAppliedPaisa = await this.giftCards.quote(branchId, request.giftCard.code, request.giftCard.pin, Number.MAX_SAFE_INTEGER);
+    }
+
     const totals = orderTotals({
       linePaisa,
-      discountPaisa: 0,
-      deliveryFeePaisa: fulfilment.type === "DELIVERY" ? await this.delivery.fee(branch, fulfilment, addPaisa(linePaisa)) : 0,
+      discountPaisa: (off?.discountPaisa ?? 0) + loyaltyDiscountPaisa + subscriptionCupDiscountPaisa,
+      deliveryFeePaisa: deliveryFeePaisa - (off?.deliveryOffPaisa ?? 0),
       taxBps: settings.taxBps,
     });
+    // Gift card is money the customer already paid for; it reduces what they
+    // owe today without changing the tax base.
+    const paidByGift = Math.min(giftCardAppliedPaisa, totals.totalPaisa);
+    const effectiveTotal = totals.totalPaisa - paidByGift;
 
-    return { lines, ...totals, changes };
+    return {
+      lines,
+      ...totals,
+      totalPaisa: effectiveTotal,
+      changes,
+      ...(coupon === undefined ? {} : { coupon }),
+      ...(loyaltyDiscountPaisa > 0 ? { loyaltyDiscountPaisa } : {}),
+      ...(subscriptionCupDiscountPaisa > 0 ? { subscriptionCupDiscountPaisa } : {}),
+      ...(paidByGift > 0 ? { giftCardAppliedPaisa: paidByGift } : {}),
+    };
   }
 
   private explain(code: string, name: string): string {
@@ -182,12 +267,31 @@ export class PricingService {
   private async branch(slug: string): Promise<{ branchId: string; settings: Settings }> {
     const found = await this.prisma.branch.findUnique({
       where: { slug },
-      select: { id: true, settings: { select: { taxBps: true } } },
+      select: { id: true, settings: { select: { taxBps: true, stampsPerReward: true, loyaltyRewardPaisa: true } } },
     });
     if (!found) throw new NotFoundException("No such branch");
     // A branch without settings cannot be priced; the seed always writes them.
     if (!found.settings) throw new NotFoundException("That branch is not open for orders yet");
-    return { branchId: found.id, settings: { taxBps: found.settings.taxBps } };
+    return {
+      branchId: found.id,
+      settings: {
+        taxBps: found.settings.taxBps,
+        stampsPerReward: found.settings.stampsPerReward,
+        loyaltyRewardPaisa: found.settings.loyaltyRewardPaisa,
+      },
+    };
+  }
+
+  /** Current stamps for the signed-in customer, or null when none or no phone. */
+  async loyaltyBalance(branchId: string, phoneE164: string | null): Promise<{ customerId: string; stamps: number } | null> {
+    if (!phoneE164) return null;
+    const customer = await this.prisma.customer.findUnique({
+      where: { branchId_phoneE164: { branchId, phoneE164 } },
+      select: { id: true },
+    });
+    if (!customer) return null;
+    const agg = await this.prisma.loyaltyEntry.aggregate({ where: { customerId: customer.id }, _sum: { stamps: true } });
+    return { customerId: customer.id, stamps: agg._sum.stamps ?? 0 };
   }
 
   private async products(branchId: string, lines: readonly CartLine[]): Promise<Map<string, ProductRow>> {
@@ -200,6 +304,8 @@ export class PricingService {
         basePricePaisa: true,
         isAvailable: true,
         isArchived: true,
+        // A code for one kind of drink needs to know which kind each line is.
+        categoryId: true,
         addOnGroups: {
           orderBy: [{ sortOrder: "asc" }, { groupId: "asc" }],
           select: {

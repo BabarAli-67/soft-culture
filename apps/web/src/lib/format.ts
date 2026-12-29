@@ -1,4 +1,4 @@
-/** Where the shop is, for money and for clock times. Settings carry it from SC-2.1. */
+/** Where the shop is, for money and for clock times. Settings carry it from . */
 export const TIMEZONE = "Asia/Karachi";
 
 const rupees = new Intl.NumberFormat("en-PK", { maximumFractionDigits: 0 });

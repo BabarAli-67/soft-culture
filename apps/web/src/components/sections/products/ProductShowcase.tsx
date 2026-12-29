@@ -8,7 +8,7 @@ import { MenuUnavailable } from "./MenuUnavailable";
 
 /**
  * The last of the menu the home page holds: a few featured drinks a category,
- * straight from /v1/menu. Browsing only — the cart drawer comes in SC-2.7.
+ * straight from /v1/menu. Browsing only — the cart drawer comes in .
  */
 
 /**

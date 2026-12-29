@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import type { MenuResponse, Product, ProductResponse } from "@sc/shared";
 import { PrismaService } from "../../database/prisma.service.js";
+import { AvailabilityService } from "../inventory/availability.service.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 
 // The id breaks ties: without it, equal rows could swap places and change the ETag.
@@ -16,8 +17,11 @@ const withAddOns = {
 
 type ProductRow = Prisma.ProductGetPayload<{ include: typeof withAddOns }>;
 
-/** Names every field, so a new column never becomes public by accident. */
-function toProduct(row: ProductRow): Product {
+/**
+ * Names every field, so a new column never becomes public by accident. A drink is
+ * sold out when staff switched it off, or when the store room cannot make one.
+ */
+function toProduct(row: ProductRow, out: ReadonlySet<string>): Product {
   return {
     id: row.id,
     slug: row.slug,
@@ -29,7 +33,7 @@ function toProduct(row: ProductRow): Product {
     caffeine: row.caffeine,
     imageUrl: row.imageUrl,
     isFeatured: row.isFeatured,
-    soldOut: !row.isAvailable,
+    soldOut: !row.isAvailable || out.has(row.id),
     groups: row.addOnGroups
       .filter(({ group }) => group.options.length > 0)
       .map(({ group }) => ({
@@ -51,7 +55,10 @@ function toProduct(row: ProductRow): Product {
 
 @Injectable()
 export class CatalogueService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly availability: AvailabilityService,
+  ) {}
 
   /** Everything a customer can see. A category without products is included, empty. */
   async menu(branch: string): Promise<MenuResponse> {
@@ -66,8 +73,18 @@ export class CatalogueService {
       },
     });
     if (!found) throw new NotFoundException(`No branch called "${branch}"`);
+    const products = found.categories.flatMap((category) => category.products);
+    const out = await this.availability.soldOut(
+      products[0]?.branchId ?? "",
+      products.map((product) => product.id),
+    );
     return {
-      categories: found.categories.map(({ id, slug, name, products }) => ({ id, slug, name, products: products.map(toProduct) })),
+      categories: found.categories.map(({ id, slug, name, products: inside }) => ({
+        id,
+        slug,
+        name,
+        products: inside.map((product) => toProduct(product, out)),
+      })),
     };
   }
 
@@ -77,7 +94,8 @@ export class CatalogueService {
     const row = await this.prisma.product.findFirst({ where: { slug, ...onTheMenu }, include: { ...withAddOns, category: true } });
     if (row) {
       const { id, slug: categorySlug, name } = row.category;
-      return { product: { ...toProduct(row), category: { id, slug: categorySlug, name } } };
+      const out = await this.availability.soldOut(row.branchId, [row.id]);
+      return { product: { ...toProduct(row, out), category: { id, slug: categorySlug, name } } };
     }
 
     const renamed = await this.prisma.product.findFirst({

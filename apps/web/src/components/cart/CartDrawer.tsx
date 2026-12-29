@@ -10,6 +10,7 @@ import { useCart } from "@/lib/cart/store";
 import { FLAGS } from "@/lib/flags";
 import { formatPkr } from "@/lib/format";
 import { CartLineRow } from "./CartLineRow";
+import { CouponField } from "./CouponField";
 import { closeCart, useCartOpen } from "./drawer-state";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
@@ -241,7 +242,3 @@ export function CartDrawer({ closedLabel }: { closedLabel?: string }) {
   );
 }
 
-/** Here from SC-5.2; until then the field above stands in its place. */
-function CouponField() {
-  return null;
-}

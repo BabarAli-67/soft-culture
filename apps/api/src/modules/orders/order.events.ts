@@ -19,10 +19,10 @@ export interface OrderMoved extends OrderPlaced {
 /**
  * Announces "order.placed" inside this process, once per order and only after it is
  * saved: at once for cash, or when the payment is verified. The kitchen screen
- * (SC-4.4) and the messages to customers (SC-3.6) listen here.
+ * and the messages to customers listen here.
  *
  * "order.moved" fires on every status change, placing included, and carries the
- * statuses either side of it. The live connection (SC-3.7) listens for that one.
+ * statuses either side of it. The live connection listens for that one.
  */
 @Injectable()
 export class OrderEvents extends EventEmitter<{ "order.placed": [OrderPlaced]; "order.moved": [OrderMoved] }> {}

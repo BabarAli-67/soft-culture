@@ -91,7 +91,12 @@ export function CheckoutForm({ options, status, address: shopAddress, hours }: C
   }, [wrongCode]);
 
   const fulfilment = useMemo<QuoteFulfilment>(() => (type === "DELIVERY" && point ? { type, ...point } : { type: "PICKUP" }), [type, point]);
-  const { id, result, retry, replace } = useQuote(lines, fulfilment);
+  // The code the cart is holding, priced by the server along with everything
+  // else. The phone goes with it because a per-customer limit counts by phone.
+  const couponCode = useCart((state) => state.couponCode);
+  const setCoupon = useCart((state) => state.setCoupon);
+  const coupon = useMemo(() => ({ code: couponCode, phone: tidyPhone(phone) || null }), [couponCode, phone]);
+  const { id, result, retry, replace } = useQuote(lines, fulfilment, coupon);
 
   const asksCode = method === "COD" && codeNeeded;
   const errors = errorsIn({ name, phone, type, address, point, code: asksCode ? phoneCode : null });
@@ -178,6 +183,9 @@ export function CheckoutForm({ options, status, address: shopAddress, hours }: C
       paymentMethod: method,
       reviewedTotalPaisa: reviewed.totalPaisa,
       ...(asksCode ? { phoneCode } : {}),
+      // Sent so the server can claim the use. What it is worth is worked out
+      // there again, not taken from anything this page says.
+      ...(couponCode === null ? {} : { couponCode }),
     });
     if (attempt) void send(attempt);
   };
@@ -313,7 +321,7 @@ export function CheckoutForm({ options, status, address: shopAddress, hours }: C
       </fieldset>
 
       <div className="min-w-0 rounded-[1.6rem] bg-milk p-5 ring-1 ring-ink/10 sm:p-7 lg:sticky lg:top-24">
-        <Review result={result} type={type} needsPin={needsPin} etaMinutes={shop.busyEtaMinutes} onPickup={() => setType("PICKUP")} onRetry={retry} />
+        <Review result={result} type={type} needsPin={needsPin} etaMinutes={shop.busyEtaMinutes} onPickup={() => setType("PICKUP")} onRetry={retry} onDropCoupon={() => setCoupon(null)} />
 
         {changed && (
           <div role="alert" data-total-changed className="mt-5 rounded-2xl bg-crema p-4 ring-2 ring-caramel">

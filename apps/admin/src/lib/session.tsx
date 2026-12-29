@@ -24,6 +24,11 @@ interface Session {
   signOut: () => Promise<void>;
   /** Calls the API as this person, renewing the pass once if it has run out. */
   authAsk: <T>(path: string, options?: Omit<Ask, "token">) => Promise<T>;
+  /**
+   * The access pass itself, renewed first if there is none. Only for the live
+   * connection, which sends it in its handshake rather than in a header.
+   */
+  pass: () => Promise<string | null>;
 }
 
 const SessionContext = createContext<Session | null>(null);
@@ -105,6 +110,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [renew],
   );
 
+  const pass = useCallback(async (): Promise<string | null> => token.current ?? (await renew()), [renew]);
+
   const signIn = useCallback(
     async (email: string, password: string) => accept(await ask<AdminLoginResponse>("/admin/auth/login", { method: "POST", body: { email, password } })),
     [accept],
@@ -144,8 +151,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       signIn,
       signOut,
       authAsk,
+      pass,
     }),
-    [status, user, signIn, signOut, authAsk],
+    [status, user, signIn, signOut, authAsk, pass],
   );
 
   return <SessionContext value={value}>{children}</SessionContext>;

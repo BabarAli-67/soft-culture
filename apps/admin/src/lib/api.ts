@@ -14,10 +14,12 @@ export class ApiError extends Error {
 }
 
 export interface Ask {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   body?: unknown;
   /** The access pass. Left off for signing in and renewing. */
   token?: string | null;
+  /** Anything else the call needs, such as If-Match with an order's version. */
+  headers?: Record<string, string>;
   signal?: AbortSignal;
 }
 
@@ -26,7 +28,7 @@ export interface Ask {
  * refresh pass lives in one; the access pass goes in the header instead, so it
  * is never written to disk.
  */
-export async function ask<T>(path: string, { method = "GET", body, token, signal }: Ask = {}): Promise<T> {
+export async function ask<T>(path: string, { method = "GET", body, token, headers = {}, signal }: Ask = {}): Promise<T> {
   let answer: Response;
   try {
     answer = await fetch(`${API_URL}/v1${path}`, {
@@ -36,6 +38,7 @@ export async function ask<T>(path: string, { method = "GET", body, token, signal
       headers: {
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...headers,
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });

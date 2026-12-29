@@ -1,4 +1,4 @@
-/** Who may do what: blueprint §5, refined by MASTER_SPEC §7. */
+/** Who may do what: blueprint. */
 
 export const ROLES = ["super_admin", "manager", "cashier", "kitchen"] as const;
 export type Role = (typeof ROLES)[number];
@@ -9,7 +9,7 @@ const everyone = { super_admin: "FULL", manager: "FULL", cashier: "FULL", kitche
 const managers = { super_admin: "FULL", manager: "FULL", cashier: "NONE", kitchen: "NONE" } as const;
 const superAdmin = { super_admin: "FULL", manager: "NONE", cashier: "NONE", kitchen: "NONE" } as const;
 
-/** Blueprint §5, cell for cell. */
+/** Blueprint, cell for cell. */
 export const ACCESS_MATRIX = {
   dashboard: managers,
   orders: { super_admin: "FULL", manager: "FULL", cashier: "FULL", kitchen: "NONE" },
@@ -31,7 +31,7 @@ export const MODULES = Object.keys(ACCESS_MATRIX) as Module[];
 
 /**
  * `view` needs any access to its module; every other action needs FULL. `only`
- * narrows a money or stock action further (MASTER_SPEC §7) and never widens it.
+ * narrows a money or stock action further  and never widens it.
  */
 const PERMISSION_RULES = {
   "dashboard.view": {},

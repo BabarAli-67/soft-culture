@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Instrument_Serif, Manrope, Rubik } from "next/font/google";
 import { SmoothScroll } from "@/components/motion/SmoothScroll";
+import { UpsellModal } from "@/components/upsell/UpsellModal";
 import { SITE } from "@/content/site";
 import "./globals.css";
 
@@ -68,6 +69,7 @@ export default function RootLayout({
           {/* The @modal slot: empty unless a product route is intercepted into
               it, and inside SmoothScroll so the dialog can hold Lenis still. */}
           {modal}
+          <UpsellModal />
         </SmoothScroll>
         <div aria-hidden className="grain" />
       </body>

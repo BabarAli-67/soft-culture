@@ -4,7 +4,7 @@ import type { Params } from "nestjs-pino";
 import type { DestinationStream } from "pino";
 
 /**
- * JSON logs without personal data (MASTER_SPEC §6.7), in three layers:
+ * JSON logs without personal data , in three layers:
  *  1. Requests log only method, path and status: no query, headers or body.
  *  2. Fields with these names are blanked wherever code logs them.
  *  3. Anything still shaped like a Pakistani mobile number is masked in the

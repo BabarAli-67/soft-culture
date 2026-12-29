@@ -24,8 +24,8 @@ describe("the side menu", () => {
     for (const role of ROLES) {
       const shown = navFor(permissionsOf(role)).flatMap(({ items }) => items.map(({ href }) => href));
       const expected = NAV_ITEMS.filter(({ href }) => {
-        const module = MODULE_OF_PATH[href];
-        return module !== undefined && ACCESS_MATRIX[module][role] !== "NONE";
+        const area = MODULE_OF_PATH[href];
+        return area !== undefined && ACCESS_MATRIX[area][role] !== "NONE";
       }).map(({ href }) => href);
       expect(shown, role).toEqual(expected);
     }

@@ -39,3 +39,6 @@ apps/api/src/generated/
 test-results/
 playwright-report/
 tests/visual/**/*-actual.png
+
+# Photos the API keeps itself while object storage is not set up (SC-4.5).
+apps/api/var/
