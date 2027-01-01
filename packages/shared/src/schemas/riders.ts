@@ -61,6 +61,9 @@ export const adminRiderWriteSchema = z.object({
 });
 export const adminAssignRiderRequestSchema = z.object({ riderId: idSchema });
 
+export type AdminRider = z.infer<typeof adminRiderSchema>;
+export type AdminRidersList = z.infer<typeof adminRidersListSchema>;
+
 /* ----------- scheduled slots ----------- */
 
 export const slotSchema = z.object({

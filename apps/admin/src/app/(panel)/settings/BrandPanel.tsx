@@ -38,9 +38,10 @@ export function BrandPanel({ settings, saved }: { settings: Settings; saved: (ne
 
   return (
     <section aria-labelledby="brand-heading" className="rounded-lg border border-border bg-card p-4">
-      <h2 id="brand-heading" className="text-sm font-medium">
+      <h2 id="brand-heading" className="text-xl font-semibold tracking-tight">
         The shop
       </h2>
+      <p className="mt-1 text-sm text-muted-foreground">Name, address and where customers can reach it.</p>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>

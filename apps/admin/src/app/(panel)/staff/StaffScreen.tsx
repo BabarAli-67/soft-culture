@@ -1,6 +1,7 @@
 "use client";
 
 import { ROLES, type Role, type StaffInvited, type StaffList, type StaffRow } from "@sc/shared";
+/* StaffInvited stays imported: the reset-password endpoint returns the same shape. */
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -58,6 +59,15 @@ export function StaffScreen() {
       await authAsk(`/admin/staff/${row.id}/active`, { method: "PUT", body: { isActive } });
       after();
     });
+
+  const resetPassword = (row: StaffRow) => {
+    if (!window.confirm(`Reset ${row.name}'s password? They will be signed out and given a new one-time password.`)) return;
+    void run(row.id, async () => {
+      const made = await authAsk<StaffInvited>(`/admin/staff/${row.id}/reset-password`, { method: "POST" });
+      setPassword({ name: made.staff.name, password: made.oneTimePassword });
+      after();
+    });
+  };
 
   return (
     <section>
@@ -177,15 +187,25 @@ export function StaffScreen() {
                       </td>
                       <td className="px-4 py-2 text-muted-foreground">{when(row.lastLoginAt)}</td>
                       <td className="px-4 py-2">
-                        <Button
-                          type="button"
-                          variant={row.isActive ? "ghost" : "outline"}
-                          disabled={self || busy !== null}
-                          onClick={() => void setActive(row, !row.isActive)}
-                        >
-                          {row.isActive ? "Switch off" : "Switch on"}
-                        </Button>
-                        {self ? <span className="ml-2 text-xs text-muted-foreground">That is you</span> : null}
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            type="button"
+                            variant={row.isActive ? "ghost" : "outline"}
+                            disabled={self || busy !== null}
+                            onClick={() => void setActive(row, !row.isActive)}
+                          >
+                            {row.isActive ? "Switch off" : "Switch on"}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={self || busy !== null}
+                            onClick={() => resetPassword(row)}
+                          >
+                            Reset password
+                          </Button>
+                          {self ? <span className="text-xs text-muted-foreground">That is you</span> : null}
+                        </div>
                       </td>
                     </tr>
                   );

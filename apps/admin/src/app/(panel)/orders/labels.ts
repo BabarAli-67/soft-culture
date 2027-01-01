@@ -24,10 +24,13 @@ export const PAYMENT_WORDS: Record<PaymentStatus, string> = {
   REFUNDED: "Refunded",
 };
 
+/** Words shown on the admin. The JAZZCASH slot is reused as the shop's own
+ *  generic "Online payment" channel (QR / bank transfer) — the enum name stays
+ *  for DB compatibility, but the label is what staff read. */
 export const METHOD_WORDS: Record<PaymentMethod, string> = {
   COD: "Cash",
-  JAZZCASH: "JazzCash",
-  EASYPAISA: "EasyPaisa",
+  JAZZCASH: "Online payment (QR / bank)",
+  EASYPAISA: "Online payment (QR / bank)",
   CARD: "Card",
 };
 

@@ -42,9 +42,10 @@ export function TradingPanel({ settings, saved }: { settings: Settings; saved: (
 
   return (
     <section aria-labelledby="trading-heading" className="rounded-lg border border-border bg-card p-4">
-      <h2 id="trading-heading" className="text-sm font-medium">
+      <h2 id="trading-heading" className="text-xl font-semibold tracking-tight">
         Money and delivery
       </h2>
+      <p className="mt-1 text-sm text-muted-foreground">Tax, delivery, cash cap and how the kitchen keeps pace.</p>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div>
@@ -112,9 +113,13 @@ export function TradingPanel({ settings, saved }: { settings: Settings; saved: (
       </div>
 
       <fieldset className="mt-6">
-        <legend className="text-sm font-medium">Ways to pay</legend>
-        <div className="mt-2 flex flex-wrap gap-4">
-          {PAYMENT_METHODS.map((method) => (
+        <legend className="text-lg font-semibold">Ways to pay</legend>
+        <p className="mt-1 text-xs text-muted-foreground">Cash, card and one &ldquo;Online payment&rdquo; channel backed by the shop&rsquo;s QR / bank details.</p>
+        <div className="mt-3 flex flex-wrap gap-4">
+          {/* EASYPAISA is kept in the enum for old orders, but the admin offers a
+              single generic "Online payment" switch — JAZZCASH — instead of the
+              two brand-specific ones. */}
+          {PAYMENT_METHODS.filter((method) => method !== "EASYPAISA").map((method) => (
             <label key={method} className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={form.paymentMethods.includes(method)} onChange={() => toggle(method)} className="size-4" />
               {METHOD_WORDS[method]}

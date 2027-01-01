@@ -73,6 +73,18 @@ export class StaffController {
     return this.staff.changeRole(staff.userId, id, body.role, ip);
   }
 
+  @Post(":id/reset-password")
+  @RequirePermission("staff.manage")
+  @ApiOperation({ summary: "Issue a new one-time password and show it once" })
+  @ApiOkResponse({ standardSchema: staffInvitedSchema })
+  resetPassword(
+    @Param("id", { schema: idSchema }) id: string,
+    @CurrentStaff() staff: AccessClaims,
+    @Ip() ip: string,
+  ): Promise<StaffInvited> {
+    return this.staff.resetPassword(staff.userId, id, ip);
+  }
+
   @Put(":id/active")
   @HttpCode(204)
   @RequirePermission("staff.manage")

@@ -44,7 +44,7 @@ export function TemplatesPanel({ settings, reload }: { settings: Settings; reloa
 
   return (
     <section aria-labelledby="templates-heading" className="rounded-lg border border-border bg-card p-4">
-      <h2 id="templates-heading" className="text-sm font-medium">
+      <h2 id="templates-heading" className="text-xl font-semibold tracking-tight">
         What customers are told
       </h2>
 

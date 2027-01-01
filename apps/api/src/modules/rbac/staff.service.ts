@@ -147,6 +147,43 @@ export class StaffService {
     });
   }
 
+  /**
+   * Resets a member of staff's password. Returns the new one-time password so
+   * the manager can read it out — it is never stored in plain text and a
+   * `mustChangePassword` flag forces them to change it before anything they do
+   * counts. Also revokes every live session so the old password is useless at
+   * once.
+   */
+  async resetPassword(actorId: string | null, userId: string, ip: string | null): Promise<{ staff: StaffRow; oneTimePassword: string }> {
+    const row = await this.prisma.staffUser.findUnique({ where: { id: userId }, select: PICK });
+    if (!row) throw new NotFoundException("No such member of staff");
+    const oneTimePassword = firstPassword();
+    const now = this.clock.now();
+    await this.prisma.$transaction([
+      this.prisma.staffUser.update({
+        where: { id: userId },
+        data: {
+          password: await hashPassword(oneTimePassword),
+          mustChangePassword: true,
+          permissionVersion: { increment: 1 },
+          lockedUntil: null,
+        },
+      }),
+      this.prisma.refreshToken.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: now, revokedReason: "PASSWORD_RESET" },
+      }),
+    ]);
+    await this.audit.record({
+      actorId,
+      action: "staff.password_reset",
+      entity: "staff_user",
+      entityId: userId,
+      ip,
+    });
+    return { staff: rowOf(row), oneTimePassword };
+  }
+
   /** Switching someone off also closes every session they have open. */
   async setActive(actorId: string | null, userId: string, isActive: boolean, ip: string | null): Promise<void> {
     const before = await this.prisma.staffUser.findUnique({ where: { id: userId }, select: { isActive: true } });

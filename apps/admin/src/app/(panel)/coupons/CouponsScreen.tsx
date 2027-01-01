@@ -43,6 +43,14 @@ function standing(one: Coupon, today: string): { label: string; tone: string } {
   return { label: "In use", tone: "bg-emerald-100 text-emerald-900" };
 }
 
+/** Thirty days ahead of the given day, as a plain YYYY-MM-DD. */
+function monthAhead(today: string): string {
+  const [y, m, d] = today.split("-").map((part) => Number(part));
+  const base = new Date(Date.UTC(y, (m ?? 1) - 1, d ?? 1));
+  base.setUTCDate(base.getUTCDate() + 30);
+  return base.toISOString().slice(0, 10);
+}
+
 const blank = (today: string) => ({
   code: "",
   kind: "PERCENT" as CouponKind,
@@ -53,7 +61,9 @@ const blank = (today: string) => ({
   totalCap: "",
   perCustomerCap: "",
   startsOn: today,
-  endsOn: today,
+  // Default to a 30-day window so the usual "endsAt must come after startsAt"
+  // rule doesn't block a quick save on the same day.
+  endsOn: monthAhead(today),
   scope: "ALL" as CouponScope,
   firstOrderOnly: false,
   stackable: false,
@@ -158,7 +168,13 @@ export function CouponsScreen() {
       )}
 
       {adding ? (
-        <div className="mt-6 grid gap-4 rounded-lg border border-border bg-card p-4 sm:grid-cols-3">
+        <form
+          className="mt-6 grid gap-4 rounded-lg border border-border bg-card p-4 sm:grid-cols-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void add();
+          }}
+        >
           <div>
             <Label htmlFor="code">The code</Label>
             <Input
@@ -266,11 +282,11 @@ export function CouponsScreen() {
             <Input id="ends" type="date" value={form.endsOn} onChange={(event) => field("endsOn", event.target.value)} className="mt-1" />
           </div>
           <div className="flex items-end">
-            <Button type="button" onClick={() => void add()} disabled={busy || tidyCode(form.code).length < 3}>
+            <Button type="submit" disabled={busy}>
               {busy ? "Saving…" : "Save the code"}
             </Button>
           </div>
-        </div>
+        </form>
       ) : null}
 
       {value === null || value.coupons.length === 0 ? (
