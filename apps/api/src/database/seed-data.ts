@@ -9,7 +9,9 @@ import type { AddOnGroupType, Temperature } from "../generated/prisma/enums.js";
  * dollar (22 December 2026) and rounded to Rs 10. The other seven are invented.
  */
 
-export const BRANCH = { slug: "main", name: "Soft Culture" };
+// Karachi, DHA Phase 5 — placeholder coordinates so the delivery area has a
+// centre the moment the shop opens. Edit in Branches once the real address is in.
+export const BRANCH = { slug: "main", name: "Soft Culture", lat: 24.8015, lng: 67.0466 };
 
 /** Placeholders for decisions D-08 (radius), D-09 (cash on delivery) and D-10 (tax). */
 export const SETTINGS = {

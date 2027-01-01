@@ -243,6 +243,11 @@ export function CheckoutForm({ options, status, address: shopAddress, hours }: C
             autoComplete="tel"
             required
           />
+          {/* TODO: confirm the extra contact field the client wants (e.g. email
+              for receipts, or a second number). Add another <Field /> here,
+              extend FIELDS / errorsIn in ./details.ts, extend contact on the
+              order create schema in packages/shared/src/schemas/order-create.ts,
+              then pass it through attempt.body.contact. */}
         </Card>
 
         <Card title="Delivery or pickup">

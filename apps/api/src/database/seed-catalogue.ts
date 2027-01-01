@@ -11,7 +11,12 @@ export async function seedCatalogue(prisma: PrismaClient): Promise<void> {
   await prisma.$transaction(async (db) => {
     // Neon's pooled endpoint adds latency to every statement, so give the
     // seed more room than Prisma's 5s default before it gives up.
-    const { id: branchId } = await db.branch.upsert({ where: { slug: BRANCH.slug }, create: BRANCH, update: {} });
+    // Updating lat/lng on re-seed so delivery keeps working without a DB reset.
+    const { id: branchId } = await db.branch.upsert({
+      where: { slug: BRANCH.slug },
+      create: BRANCH,
+      update: { lat: BRANCH.lat, lng: BRANCH.lng },
+    });
     await db.shopSettings.upsert({ where: { branchId }, create: { branchId, ...SETTINGS }, update: {} });
     if ((await db.shopHours.count({ where: { branchId } })) === 0) {
       await db.shopHours.createMany({

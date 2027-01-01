@@ -96,7 +96,9 @@ export function CouponsScreen() {
             // A share is kept in basis points, so 12.5% is exact rather than nearly.
             value: form.kind === "PERCENT" ? basisPointsFrom(Number(form.value || "0")) : form.kind === "FIXED" ? paisaOf(form.value || "0") : 0,
             minOrderPaisa: paisaOf(form.minOrder || "0"),
-            maxDiscountPaisa: form.maxDiscount.trim() === "" ? null : paisaOf(form.maxDiscount),
+            // An empty box and a zero both mean "no ceiling"; the server refuses a 0.
+            maxDiscountPaisa:
+              form.maxDiscount.trim() === "" || Number(form.maxDiscount) <= 0 ? null : paisaOf(form.maxDiscount),
             totalCap: form.totalCap.trim() === "" ? null : Number(form.totalCap),
             perCustomerCap: form.perCustomerCap.trim() === "" ? null : Number(form.perCustomerCap),
             startsAt: `${form.startsOn}T00:00:00+05:00`,
