@@ -37,7 +37,11 @@ const RECEIPT_LIMIT = { default: { ttl: 60_000, limit: 10 } };
 /** Lower still (AC-3.7-2): this one also hands out a pass for the live updates. */
 const TRACK_LIMIT = { default: { ttl: 60_000, limit: 5 } };
 
-const trackQuerySchema = z.object({ phone: phoneSchema });
+// Phone is optional: when omitted, the lookup is by order number only and the
+// response is limited by the receipt schema to items + status + totals — no
+// address, name or phone. So giving anyone the code reveals only the public
+// receipt, and passing the right phone proves ownership (rider contact, etc.).
+const trackQuerySchema = z.object({ phone: phoneSchema.optional() });
 
 const codeParamSchema = z.object({ code: orderCodeSchema });
 
@@ -83,7 +87,7 @@ export class OrdersController {
     @Param({ schema: codeParamSchema }) { code }: z.infer<typeof codeParamSchema>,
     @Query({ schema: trackQuerySchema }) { phone }: z.infer<typeof trackQuerySchema>,
   ): Promise<TrackingResponse> {
-    return this.orders.track(code, phone);
+    return this.orders.track(code, phone ?? null);
   }
 
   @Post(":code/receipt")

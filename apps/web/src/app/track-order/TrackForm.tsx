@@ -11,7 +11,7 @@ import { rememberPhone } from "@/app/order/[code]/remembered-phone";
 type State = { kind: "ready" } | { kind: "asking" } | { kind: "no" } | { kind: "busy" } | { kind: "offline" };
 
 /** The same sentence whatever is wrong with the pair, so nobody can go fishing. */
-const NOT_FOUND = "We could not find an order with that number and that mobile number. Please check both and try again.";
+const NOT_FOUND = "We could not find an order with that number. Please check and try again.";
 
 export function TrackForm() {
   const router = useRouter();
@@ -21,7 +21,10 @@ export function TrackForm() {
   const [state, setState] = useState<State>({ kind: "ready" });
 
   const codeError = orderCodeSchema.safeParse(code).success ? undefined : "An order number looks like SC-7K2M9X.";
-  const { phone: phoneError } = errorsIn({ name: "-", phone, type: "PICKUP", address: "", point: null, code: null });
+  // Phone is now optional: only validated when the customer actually typed one.
+  const phoneError = phone.trim() === ""
+    ? undefined
+    : errorsIn({ name: "-", phone, type: "PICKUP", address: "", point: null, code: null }).phone;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -30,14 +33,18 @@ export function TrackForm() {
     if (phoneError) return document.getElementById("sc-phone")?.focus();
 
     const number = orderCodeSchema.parse(code);
-    const mobile = tidyPhone(phone);
+    const mobile = phone.trim() === "" ? "" : tidyPhone(phone);
     setState({ kind: "asking" });
     try {
-      const answer = await get(`/orders/${number}/track`, { phone: mobile }, trackingResponseSchema);
+      const answer = await get(
+        `/orders/${number}/track`,
+        mobile ? { phone: mobile } : {},
+        trackingResponseSchema,
+      );
       if (!answer.ok) return setState({ kind: answer.problem.status === 429 ? "busy" : "no" });
       // Kept for this tab only, so the order page opens without asking again and the
-      // number stays out of the address bar.
-      rememberPhone(number, mobile);
+      // number stays out of the address bar. Only if they actually proved ownership.
+      if (mobile) rememberPhone(number, mobile);
       router.push(`/order/${number}`);
     } catch {
       setState({ kind: "offline" });
@@ -70,7 +77,8 @@ export function TrackForm() {
       />
       <Field
         id="sc-phone"
-        label="Mobile number on the order"
+        label="Mobile number (optional)"
+        hint="Add it to see rider contact and live updates. Without it you see items and status."
         type="tel"
         inputMode="tel"
         autoComplete="tel"

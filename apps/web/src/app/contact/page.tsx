@@ -43,13 +43,17 @@ export default async function ContactPage() {
             ))}
           </ul>
 
-          <iframe
-            title="Where the shop is"
-            src="https://www.google.com/maps/embed/v1/place?key=&q=Lahore,Pakistan"
-            className="mt-8 h-72 w-full rounded-xl"
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-          />
+          {/* Plain link to Google Maps: the old embed needed a paid Maps Embed
+              API key, and a missing key left the card blank. A link costs nothing
+              and works on every device. */}
+          <a
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SITE.visit.address.join(", "))}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-8 inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-cream hover:opacity-90"
+          >
+            Open in Google Maps <span aria-hidden>↗</span>
+          </a>
         </div>
 
         <div>

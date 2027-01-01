@@ -29,9 +29,11 @@ const HEADLINE: Record<OrderStatus, string> = {
 
 type Result = { id: string } & ({ kind: "found"; receipt: TrackingResponse } | { kind: "missing"; detail: string } | { kind: "offline" });
 
-/** One request brings the receipt, every step so far and a pass for the live updates. */
-const fetchOrder = (code: string, phone: string, signal?: AbortSignal) =>
-  get(`/orders/${code}/track`, { phone }, trackingResponseSchema, { signal });
+/** One request brings the receipt, every step so far and a pass for the live
+ *  updates. Phone is optional — without it the API returns the same tracking
+ *  payload (items + status by schema) with no rider contact. */
+const fetchOrder = (code: string, phone: string | null, signal?: AbortSignal) =>
+  get(`/orders/${code}/track`, phone ? { phone } : {}, trackingResponseSchema, { signal });
 
 const never = () => () => undefined;
 
@@ -96,17 +98,17 @@ export function OrderReceipt({ code, shopAddress, payWith }: OrderReceiptProps) 
   const [tried, setTried] = useState(false);
   const [held, setHeld] = useState<Result | null>(null);
 
-  const phone = asked?.phone ?? remembered;
-  const id = phone ? `${phone}/${asked?.tries ?? 0}` : null;
+  const phone = asked?.phone ?? remembered ?? null;
+  // Fetch either way: with phone for the full view, without for the public one.
+  const id = `${phone ?? "public"}/${asked?.tries ?? 0}`;
   const result = held?.id === id ? held : null;
 
   useEffect(() => {
-    if (!id || !phone) return;
     const stop = new AbortController();
     fetchOrder(code, phone, stop.signal)
       .then((answer): Result => {
         if (!answer.ok) return { id, kind: "missing", detail: answer.problem.detail ?? "We could not open that order." };
-        rememberPhone(code, phone);
+        if (phone) rememberPhone(code, phone);
         return { id, kind: "found", receipt: answer.value };
       })
       .catch((): Result => ({ id, kind: "offline" }))
@@ -121,7 +123,7 @@ export function OrderReceipt({ code, shopAddress, payWith }: OrderReceiptProps) 
   // While a payment is on its way the page keeps asking our own API how the order is
   // doing. Whatever the payment company put in the web address is never read.
   useEffect(() => {
-    if (view !== "waiting" || !id || !phone) return;
+    if (view !== "waiting" || !phone) return;
     const stop = new AbortController();
     const started = Date.now();
     let timer: number;
@@ -195,6 +197,33 @@ export function OrderReceipt({ code, shopAddress, payWith }: OrderReceiptProps) 
           onStale={() => ask(phone)}
         />
       )}
+      {/* Manual bank / QR transfer: shown while the payment is still open. No
+          JazzCash or EasyPaisa referral code — just the shop's own QR, IBAN
+          and number, per SITE.bankTransfer. Edit the details in site.ts. */}
+      {receipt && view === "waiting" && (
+        <aside className="mt-6 rounded-[1.6rem] bg-milk p-5 ring-1 ring-ink/10 sm:p-7" data-bank-transfer>
+          <h2 className="text-xl font-bold">Or pay by bank transfer</h2>
+          <p className="mt-2 text-ink/80">Scan the QR with any banking app, or transfer to the account below and send us the screenshot.</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-[auto_1fr] sm:items-start">
+            {/* eslint-disable-next-line @next/next/no-img-element -- placeholder QR served from /public; next/image needs configured remotePatterns for real merchant QRs later. */}
+            <img
+              src={SITE.bankTransfer.qr}
+              alt="Bank transfer QR code"
+              width={180}
+              height={180}
+              className="h-44 w-44 rounded-lg bg-white object-contain p-2 ring-1 ring-ink/10"
+            />
+            <dl className="space-y-1 text-sm">
+              <div><dt className="inline font-semibold">Bank:</dt> <dd className="inline">{SITE.bankTransfer.bankName}</dd></div>
+              <div><dt className="inline font-semibold">Title:</dt> <dd className="inline">{SITE.bankTransfer.accountTitle}</dd></div>
+              <div><dt className="inline font-semibold">Account:</dt> <dd className="inline font-mono">{SITE.bankTransfer.accountNumber}</dd></div>
+              <div><dt className="inline font-semibold">IBAN:</dt> <dd className="inline font-mono">{SITE.bankTransfer.iban}</dd></div>
+              <div><dt className="inline font-semibold">Phone:</dt> <dd className="inline"><a className="underline" href={`tel:${SITE.bankTransfer.phone.replace(/\s/g, "")}`}>{SITE.bankTransfer.phone}</a></dd></div>
+            </dl>
+          </div>
+          <p className="mt-3 text-xs text-ink/60">Quote order number <strong className="font-mono">{code}</strong> when you pay.</p>
+        </aside>
+      )}
       {receipt && receipt.status !== "PENDING_PAYMENT" && (
         <OrderSteps type={receipt.type} status={receipt.status} timeline={receipt.timeline} etaMinutes={receipt.etaMinutes} />
       )}
@@ -221,11 +250,20 @@ export function OrderReceipt({ code, shopAddress, payWith }: OrderReceiptProps) 
         </div>
       )}
 
+      {/* Phone form: shown when the lookup was by order number only (public view),
+          or when a typed phone did not match. With a phone the page shows
+          payments, rider contact and live updates; without one the tracking
+          response is still items + status by schema. */}
       {(phone === null || result?.kind === "missing") && (
         <form noValidate onSubmit={submit} className="mt-6 max-w-md space-y-4">
           {result?.kind === "missing" && (
             <p role="alert" className="font-semibold">
               {result.detail}
+            </p>
+          )}
+          {phone === null && receipt && (
+            <p className="text-sm text-ink/70">
+              Add the mobile number on the order to pay, see rider contact and get live updates.
             </p>
           )}
           <Field
@@ -239,7 +277,7 @@ export function OrderReceipt({ code, shopAddress, payWith }: OrderReceiptProps) 
             error={tried ? phoneError : undefined}
           />
           <button type="submit" className="btn btn-primary">
-            Show my order
+            {phone === null && receipt ? "Add my number" : "Show my order"}
           </button>
         </form>
       )}

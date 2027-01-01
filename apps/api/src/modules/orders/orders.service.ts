@@ -180,6 +180,15 @@ export class OrdersService {
    * the phone number is wrong — same sentence, and the same work either way, so nobody
    * can tell one from the other by what comes back or by how long it took.
    */
+  /** Lookup by order code only. Used for the public track view: callers may only
+   * hand out what fits the receipt schema (items + status + totals — no address
+   * or contact), so leaking the row itself is safe. */
+  private async forCode(code: string) {
+    const order = await this.prisma.order.findUnique({ where: { code }, include: FULL_ORDER });
+    if (!order) throw new NotFoundException("No order with that number");
+    return order;
+  }
+
   private async forPhone(code: string, phone: string) {
     const order = await this.prisma.order.findUnique({
       where: { code },
@@ -200,9 +209,13 @@ export class OrdersService {
     return this.describe(await this.forPhone(code, phone));
   }
 
-  /** The receipt, where the order has got to, and a short-lived pass for the live updates. */
-  async track(code: string, phone: string): Promise<TrackingResponse> {
-    const order = await this.forPhone(code, phone);
+  /**
+   * The receipt, where the order has got to, and a short-lived pass for the live
+   * updates. Phone is optional: with the right phone the rider contact shows,
+   * without it the view is limited to items + status by the receipt schema.
+   */
+  async track(code: string, phone: string | null): Promise<TrackingResponse> {
+    const order = phone === null ? await this.forCode(code) : await this.forPhone(code, phone);
     const { token, expiresAt } = this.tokens.issue(order.code);
     const etaMinutes = minutesLeft({
       status: order.status,
