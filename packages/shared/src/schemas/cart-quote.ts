@@ -24,6 +24,8 @@ export const cartQuoteRequestSchema = z.object({
   fulfilment: z.discriminatedUnion("type", [
     z.object({ type: z.literal("DELIVERY"), ...coordinatesSchema.shape }),
     z.object({ type: z.literal("PICKUP") }),
+    // Priced like PICKUP — no delivery fee, no address — but tracked as dine-in.
+    z.object({ type: z.literal("DINE_IN") }),
   ]),
   /** A discount code the customer has typed, if any. */
   couponCode: couponCodeSchema.optional(),

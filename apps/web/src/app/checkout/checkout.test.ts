@@ -4,12 +4,12 @@ import { holdAttempt, isFinal, newKey, parseAttempt, releaseAttempt } from "./at
 import { type Details, errorsIn, tidyPhone } from "./details";
 import { quoteDiff } from "./quote-diff";
 
-const good: Details = { name: "Ayesha", phone: "0300-1234567", type: "DELIVERY", address: "12 Main Boulevard", point: { lat: 31.5, lng: 74.3 }, code: null };
+const good: Details = { name: "Ayesha", phone: "0300-1234567", type: "DELIVERY", address: "12 Main Boulevard", point: { lat: 31.5, lng: 74.3 }, code: null, tableNumber: null, tableCount: 0 };
 
 describe("what has to be fixed", () => {
   test("nothing, when it is all there", () => expect(errorsIn(good)).toEqual({}));
   test("everything, when it is empty", () =>
-    expect(Object.keys(errorsIn({ name: " ", phone: "", type: "DELIVERY", address: "", point: null, code: "" }))).toEqual(["name", "phone", "address", "pin", "code"]));
+    expect(Object.keys(errorsIn({ name: " ", phone: "", type: "DELIVERY", address: "", point: null, code: "", tableNumber: null, tableCount: 0 }))).toEqual(["name", "phone", "address", "pin", "code"]));
   test("pickup needs no address", () => expect(errorsIn({ ...good, type: "PICKUP", address: "", point: null })).toEqual({}));
   test("AC-3.4-5 the phone code is six digits, when there is one to give", () => {
     expect(errorsIn({ ...good, code: "12345" })).toEqual({ code: "Enter the 6 digits we sent to your phone." });

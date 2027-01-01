@@ -15,6 +15,7 @@ export const orderCreateRequestSchema = z.object({
   fulfilment: z.discriminatedUnion("type", [
     z.object({ type: z.literal("DELIVERY"), address: z.string().trim().min(1).max(300), ...coordinatesSchema.shape }),
     z.object({ type: z.literal("PICKUP") }),
+    z.object({ type: z.literal("DINE_IN"), tableNumber: z.int().positive().max(999) }),
   ]),
   lines: cartLinesSchema,
   paymentMethod: z.enum(PAYMENT_METHODS),

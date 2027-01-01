@@ -129,6 +129,8 @@ model ShopSettings {
   deductionTrigger      DeductionTrigger @default(ON_COMPLETED)
   /// Kept back on top of one serving before a drink calls itself sold out.
   stockReservePercent   Int              @default(10)
+  /// How many tables the shop has. Zero turns off dine-in entirely.
+  tableCount            Int              @default(0)
   /// How many stamps a customer collects before a reward.
   stampsPerReward       Int              @default(10)
   /// What a loyalty reward is worth as a discount line.
@@ -359,6 +361,7 @@ model ProductAddOnGroup {
 enum OrderType {
   DELIVERY
   PICKUP
+  DINE_IN
 }
 
 /// The same values as ORDER_STATUSES in @sc/shared.
@@ -492,6 +495,8 @@ model Order {
 
   /// Set when the customer asked for a later time.
   scheduledFor     DateTime?         @db.Timestamptz(3)
+  /// Table number for DINE_IN orders. Null for pickup and delivery.
+  tableNumber      Int?
   notes            String?
   /// Who is taking it out, as a plain name. Kept for an old order placed
   /// before ; new orders use `riderId` below.

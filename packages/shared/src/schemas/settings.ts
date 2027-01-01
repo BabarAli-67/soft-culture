@@ -105,6 +105,8 @@ export const tradingSchema = z
     activeStations: z.int().min(1).max(20),
     deductionTrigger: z.enum(DEDUCTION_TRIGGERS),
     stockReservePercent: z.int().min(0).max(100),
+    /** How many tables the shop has. Zero turns off dine-in. */
+    tableCount: z.int().min(0).max(500).default(0),
   })
   .check((context) => {
     const { minDeliveryFeePaisa, freeDeliveryOverPaisa } = context.value;

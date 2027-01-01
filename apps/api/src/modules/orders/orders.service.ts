@@ -106,6 +106,7 @@ export class OrdersService {
         lat === null || lng === null
           ? null
           : { center: { lat: Number(lat), lng: Number(lng) }, maxRadiusKm: Number(settings.maxRadiusKm) },
+      tableCount: settings.tableCount,
     };
   }
 
@@ -341,7 +342,7 @@ export class OrdersService {
         id: true,
         lat: true,
         lng: true,
-        settings: { select: { paymentMethods: true, maxRadiusKm: true, deductionTrigger: true, ...SNAPSHOT_COLUMNS } },
+        settings: { select: { paymentMethods: true, maxRadiusKm: true, deductionTrigger: true, tableCount: true, ...SNAPSHOT_COLUMNS } },
       },
     });
     if (!branch?.settings) throw new NotFoundException("No such branch");
@@ -430,6 +431,7 @@ export class OrdersService {
           ...(fulfilment.type === "DELIVERY"
             ? { address: { text: fulfilment.address }, lat: fulfilment.lat, lng: fulfilment.lng }
             : {}),
+          ...(fulfilment.type === "DINE_IN" ? { tableNumber: fulfilment.tableNumber } : {}),
           deductionTrigger: settings.deductionTrigger,
           // The rules this order was placed under, so its receipt always adds up.
           settingsSnapshot: snapshotOf(settings),

@@ -11,7 +11,7 @@ export type QuoteResult =
   | { kind: "refused"; problem: Problem; lineKeys: string[] }
   | { kind: "offline" };
 
-export type QuoteFulfilment = { type: "PICKUP" } | ({ type: "DELIVERY" } & Point);
+export type QuoteFulfilment = { type: "PICKUP" } | { type: "DINE_IN" } | ({ type: "DELIVERY" } & Point);
 
 /** The code the customer typed, and the phone the per-customer limit counts by. */
 export interface Coupon {

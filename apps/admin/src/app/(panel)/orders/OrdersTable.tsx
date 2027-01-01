@@ -120,7 +120,10 @@ function OrderGroup({ row, open, onOpen }: { row: AdminOrderRow; open: boolean; 
           </td>
           {index === 0 && (
             <td className={merged} rowSpan={span}>
-              {row.type === "DELIVERY" ? "Delivery" : "Pickup"}
+              {row.type === "DELIVERY" ? "Delivery" : row.type === "DINE_IN" ? "Dine-in" : "Pickup"}
+              {row.type === "DINE_IN" && row.tableNumber !== null ? (
+                <span className="block text-xs font-medium text-foreground">Table {row.tableNumber}</span>
+              ) : null}
               {row.riderName === null ? null : <span className="block text-xs text-muted-foreground">{row.riderName}</span>}
             </td>
           )}

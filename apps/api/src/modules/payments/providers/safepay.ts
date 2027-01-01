@@ -21,6 +21,18 @@ import { declineFrom } from "./decline.js";
  * customer is then sent to a page of theirs, and the answer comes back as a signed
  * webhook. Built from https://safepay-docs.netlify.app. Points marked CHECK could not
  * be confirmed there: try them in Safepay's sandbox before taking real money.
+ *
+ * Why Safepay (and not Stripe):
+ *   Stripe is not available to most businesses registered in Pakistan. Safepay is
+ *   the local gateway of choice here; PayFast (payfast.pk) is the usual fallback.
+ *   Both support card and wallet, both redirect the customer to their own hosted
+ *   page, and both send a signed webhook back.
+ *
+ * IMPORTANT — card details never touch this server. We redirect the customer to
+ *   Safepay's hosted page; the PAN/CVV are entered there and we get only a token
+ *   and a status. Do not add a "card number" field anywhere in the apps, and do
+ *   not log the provider's request/response bodies in plain text. The same rule
+ *   applies if we ever swap Safepay for PayFast.
  */
 
 const PAID = "payment.succeeded";

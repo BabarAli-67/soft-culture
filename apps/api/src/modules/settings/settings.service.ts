@@ -77,6 +77,7 @@ export class SettingsService {
         activeStations: settings.activeStations,
         deductionTrigger: settings.deductionTrigger,
         stockReservePercent: settings.stockReservePercent,
+        tableCount: settings.tableCount,
       },
       hours: branch.hours.map((row) => ({ weekday: row.weekday, opensAt: timeOf(row.opensAt), closesAt: timeOf(row.closesAt) })),
       closures: branch.closures.map((row) => ({ id: row.id, startsOn: dayOf(row.startsOn), endsOn: dayOf(row.endsOn), reason: row.reason })),
@@ -141,6 +142,7 @@ export class SettingsService {
         activeStations: body.activeStations,
         deductionTrigger: body.deductionTrigger,
         stockReservePercent: body.stockReservePercent,
+        tableCount: body.tableCount,
       },
     });
     return this.done(slug, hand, "settings.trading_changed", branchId, before.trading, body);

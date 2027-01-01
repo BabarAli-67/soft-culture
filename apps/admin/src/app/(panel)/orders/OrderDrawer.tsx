@@ -90,7 +90,7 @@ export function OrderDrawer({
             <div>
               <h2 className="text-xl font-semibold">{order.code}</h2>
               <p className="text-sm text-muted-foreground">
-                {order.type === "DELIVERY" ? "Delivery" : "Pickup"} · {whenWords(order.placedAt ?? order.createdAt)}
+                {order.type === "DELIVERY" ? "Delivery" : order.type === "DINE_IN" ? `Dine-in${order.tableNumber ? ` · table ${order.tableNumber}` : ""}` : "Pickup"} · {whenWords(order.placedAt ?? order.createdAt)}
               </p>
             </div>
             <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close the order">

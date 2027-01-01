@@ -73,7 +73,7 @@ export function OrderFilters({ values, onChange }: { values: FilterValues; onCha
         label="Type"
         value={values.type}
         onChange={(type) => onChange({ type })}
-        options={ORDER_TYPES.map((t) => [t, t === "DELIVERY" ? "Delivery" : "Pickup"])}
+        options={ORDER_TYPES.map((t) => [t, t === "DELIVERY" ? "Delivery" : t === "DINE_IN" ? "Dine-in" : "Pickup"])}
       />
     </div>
   );

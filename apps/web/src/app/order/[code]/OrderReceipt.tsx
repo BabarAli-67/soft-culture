@@ -166,7 +166,7 @@ export function OrderReceipt({ code, shopAddress, payWith }: OrderReceiptProps) 
     },
   });
 
-  const { phone: phoneError } = errorsIn({ name: "-", phone: typed, type: "PICKUP", address: "", point: null, code: null });
+  const { phone: phoneError } = errorsIn({ name: "-", phone: typed, type: "PICKUP", address: "", point: null, code: null, tableNumber: null, tableCount: 0 });
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setTried(true);

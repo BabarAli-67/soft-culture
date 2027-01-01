@@ -3,7 +3,7 @@ import type { Permission } from "./rbac.js";
 
 /** Order and payment life cycles: see the spec. */
 
-export const ORDER_TYPES = ["DELIVERY", "PICKUP"] as const;
+export const ORDER_TYPES = ["DELIVERY", "PICKUP", "DINE_IN"] as const;
 export type OrderType = (typeof ORDER_TYPES)[number];
 
 export const ORDER_STATUSES = [

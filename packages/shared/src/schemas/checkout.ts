@@ -10,6 +10,8 @@ export const checkoutOptionsResponseSchema = z.object({
   cash: z.object({ capPaisa: paisaSchema, codeRequired: z.boolean() }),
   /** Null while the shop has no map position, and so cannot deliver. */
   delivery: z.object({ center: coordinatesSchema, maxRadiusKm: z.number().positive() }).nullable(),
+  /** How many tables the shop has for dine-in. Zero turns dine-in off. */
+  tableCount: z.int().min(0).default(0),
 });
 
 /** POST /v1/orders/:code/receipt. The phone proves the order is theirs, and stays out of the address. */

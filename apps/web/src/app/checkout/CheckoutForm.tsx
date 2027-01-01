@@ -15,6 +15,7 @@ import { orderNowState } from "@/components/nav/OrderNowButton";
 import { useCartReady } from "@/lib/cart/hooks";
 import { useCart } from "@/lib/cart/store";
 import { formatPkr } from "@/lib/format";
+import { useOrderType, saveOrderType } from "@/lib/order-type";
 import { keepCartUntilPaid, rememberPhone } from "../order/[code]/remembered-phone";
 import { post, type Problem } from "./api";
 import { type Attempt, holdAttempt, isFinal, releaseAttempt, useHeldAttempt } from "./attempt";
@@ -66,9 +67,24 @@ export function CheckoutForm({ options, status, address: shopAddress, hours }: C
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [type, setType] = useState<OrderType>(options.delivery ? "DELIVERY" : "PICKUP");
+  const saved = useOrderType();
+  // Honor the popup's choice when it fits; fall back to delivery/pickup.
+  const initialType: OrderType =
+    saved?.type === "DINE_IN" && options.tableCount > 0
+      ? "DINE_IN"
+      : saved?.type === "DELIVERY" && options.delivery
+        ? "DELIVERY"
+        : saved?.type === "PICKUP"
+          ? "PICKUP"
+          : options.delivery
+            ? "DELIVERY"
+            : "PICKUP";
+  const [type, setType] = useState<OrderType>(initialType);
   const [address, setAddress] = useState("");
   const [point, setPoint] = useState<Point | null>(null);
+  const [tableNumber, setTableNumber] = useState<string>(
+    saved?.type === "DINE_IN" ? String(saved.tableNumber) : "",
+  );
   const [method, setMethod] = useState(options.paymentMethods[0]);
   const [codeNeeded, setCodeNeeded] = useState(options.cash.codeRequired);
   const [phoneCode, setPhoneCode] = useState("");
@@ -90,7 +106,15 @@ export function CheckoutForm({ options, status, address: shopAddress, hours }: C
     if (wrongCode) document.getElementById("sc-code")?.focus();
   }, [wrongCode]);
 
-  const fulfilment = useMemo<QuoteFulfilment>(() => (type === "DELIVERY" && point ? { type, ...point } : { type: "PICKUP" }), [type, point]);
+  const fulfilment = useMemo<QuoteFulfilment>(
+    () =>
+      type === "DELIVERY" && point
+        ? { type, ...point }
+        : type === "DINE_IN"
+          ? { type: "DINE_IN" }
+          : { type: "PICKUP" },
+    [type, point],
+  );
   // The code the cart is holding, priced by the server along with everything
   // else. The phone goes with it because a per-customer limit counts by phone.
   const couponCode = useCart((state) => state.couponCode);
@@ -99,7 +123,16 @@ export function CheckoutForm({ options, status, address: shopAddress, hours }: C
   const { id, result, retry, replace } = useQuote(lines, fulfilment, coupon);
 
   const asksCode = method === "COD" && codeNeeded;
-  const errors = errorsIn({ name, phone, type, address, point, code: asksCode ? phoneCode : null });
+  const errors = errorsIn({
+    name,
+    phone,
+    type,
+    address,
+    point,
+    code: asksCode ? phoneCode : null,
+    tableNumber: type === "DINE_IN" ? tableNumber : null,
+    tableCount: options.tableCount,
+  });
   if (asksCode && !errors.code && wrongCode?.code === phoneCode) errors.code = wrongCode.detail;
   const shown = tried ? errors : {};
   const needsPin = type === "DELIVERY" && !point;
@@ -178,7 +211,12 @@ export function CheckoutForm({ options, status, address: shopAddress, hours }: C
     if (!reviewed || !method || closed || overCashLimit) return;
     const attempt = holdAttempt({
       contact: { name: name.trim(), phone: tidyPhone(phone) },
-      fulfilment: type === "DELIVERY" && point ? { type, address: address.trim(), ...point } : { type: "PICKUP" },
+      fulfilment:
+        type === "DELIVERY" && point
+          ? { type, address: address.trim(), ...point }
+          : type === "DINE_IN"
+            ? { type: "DINE_IN", tableNumber: Number(tableNumber) }
+            : { type: "PICKUP" },
       lines: requestLines(lines),
       paymentMethod: method,
       reviewedTotalPaisa: reviewed.totalPaisa,
@@ -250,16 +288,42 @@ export function CheckoutForm({ options, status, address: shopAddress, hours }: C
               then pass it through attempt.body.contact. */}
         </Card>
 
-        <Card title="Delivery or pickup">
+        <Card title="How are you ordering?">
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Choice name="type" checked={type === "DELIVERY"} onChange={() => setType("DELIVERY")} disabled={!options.delivery}>
+            <Choice name="type" checked={type === "DELIVERY"} onChange={() => { setType("DELIVERY"); saveOrderType({ type: "DELIVERY" }); }} disabled={!options.delivery}>
               Delivery
             </Choice>
-            <Choice name="type" checked={type === "PICKUP"} onChange={() => setType("PICKUP")}>
-              Pickup
+            <Choice name="type" checked={type === "PICKUP"} onChange={() => { setType("PICKUP"); saveOrderType({ type: "PICKUP" }); }}>
+              Takeaway
             </Choice>
+            {options.tableCount > 0 ? (
+              <Choice name="type" checked={type === "DINE_IN"} onChange={() => setType("DINE_IN")}>
+                Dine-in
+              </Choice>
+            ) : null}
           </div>
-          {!options.delivery && <p className="text-sm text-ink/70">Delivery is not available yet. Pickup is.</p>}
+          {!options.delivery && <p className="text-sm text-ink/70">Delivery is not available yet. Takeaway is.</p>}
+
+          {type === "DINE_IN" ? (
+            <Field
+              id="sc-table"
+              label="Table number"
+              type="tel"
+              inputMode="numeric"
+              hint={`Enter the table you're sitting at (1–${options.tableCount}).`}
+              value={tableNumber}
+              onChange={(event) => {
+                const next = event.target.value;
+                setTableNumber(next);
+                const n = Number(next);
+                if (Number.isInteger(n) && n >= 1 && n <= options.tableCount) {
+                  saveOrderType({ type: "DINE_IN", tableNumber: n });
+                }
+              }}
+              error={shown.table}
+              required
+            />
+          ) : null}
 
           {type === "DELIVERY" && options.delivery ? (
             <>
@@ -278,7 +342,7 @@ export function CheckoutForm({ options, status, address: shopAddress, hours }: C
               <MapPin center={options.delivery.center} point={point} onPoint={setPoint} error={shown.pin} />
               <p className="text-sm text-ink/70">We deliver up to {options.delivery.maxRadiusKm} km from the shop.</p>
             </>
-          ) : (
+          ) : type === "PICKUP" ? (
             <div data-pickup>
               <p className="font-bold">Collect it from</p>
               {shopAddress.map((line) => (
@@ -289,7 +353,7 @@ export function CheckoutForm({ options, status, address: shopAddress, hours }: C
                 <p key={line}>{line}</p>
               ))}
             </div>
-          )}
+          ) : null}
         </Card>
 
         <Card title="How you pay">

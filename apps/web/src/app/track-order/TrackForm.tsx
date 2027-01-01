@@ -24,7 +24,7 @@ export function TrackForm() {
   // Phone is now optional: only validated when the customer actually typed one.
   const phoneError = phone.trim() === ""
     ? undefined
-    : errorsIn({ name: "-", phone, type: "PICKUP", address: "", point: null, code: null }).phone;
+    : errorsIn({ name: "-", phone, type: "PICKUP", address: "", point: null, code: null, tableNumber: null, tableCount: 0 }).phone;
 
   async function submit(event: FormEvent) {
     event.preventDefault();

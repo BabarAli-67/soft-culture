@@ -44,6 +44,8 @@ export const adminOrderRowSchema = z.object({
   /** Last four digits only. The whole number is on the drawer, for the staff who may open it. */
   phoneTail: z.string().length(4),
   riderName: z.string().nullable(),
+  /** The table the customer is sitting at, for DINE_IN. Null for other types. */
+  tableNumber: z.int().positive().nullable(),
   itemCount: z.int().min(0),
   /** One entry per line on the order, in kitchen order. */
   items: z.array(adminOrderRowItemSchema),

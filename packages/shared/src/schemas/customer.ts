@@ -30,7 +30,7 @@ const CUSTOMER_PAYMENT_STATUSES = PAYMENT_STATUSES;
 /** One line of the customer's own order history. Plain enough to show on a phone. */
 export const customerOrderSummarySchema = z.object({
   code: orderCodeSchema,
-  type: z.enum(["PICKUP", "DELIVERY"]),
+  type: z.enum(["PICKUP", "DELIVERY", "DINE_IN"]),
   status: z.enum(CUSTOMER_ORDER_STATUSES),
   paymentStatus: z.enum(CUSTOMER_PAYMENT_STATUSES),
   totalPaisa: paisaSchema,

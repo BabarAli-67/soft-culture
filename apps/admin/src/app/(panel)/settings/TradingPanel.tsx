@@ -110,6 +110,18 @@ export function TradingPanel({ settings, saved }: { settings: Settings; saved: (
             className="mt-1"
           />
         </div>
+        <div>
+          <Label htmlFor="tables">Tables for dine-in</Label>
+          <Input
+            id="tables"
+            inputMode="numeric"
+            placeholder="0 turns dine-in off"
+            value={String(form.tableCount)}
+            onChange={(event) => field("tableCount", Number(event.target.value || 0))}
+            className="mt-1"
+          />
+          <p className="mt-1 text-xs text-muted-foreground">Zero hides the dine-in option on the website.</p>
+        </div>
       </div>
 
       <fieldset className="mt-6">
