@@ -62,8 +62,8 @@ export default function RootLayout({
   modal,
 }: Readonly<{ children: React.ReactNode; modal: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${rubik.variable} ${manrope.variable} ${instrument.variable}`}>
-      <body>
+    <html lang="en" className={`${rubik.variable} ${manrope.variable} ${instrument.variable}`} suppressHydrationWarning>
+      <body suppressHydrationWarning>
         <SmoothScroll>
           {children}
           {/* The @modal slot: empty unless a product route is intercepted into
