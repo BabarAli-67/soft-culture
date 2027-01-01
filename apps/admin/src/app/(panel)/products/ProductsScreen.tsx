@@ -121,7 +121,7 @@ export function ProductsScreen() {
                 <td className="px-4 py-2 tabular-nums">Rs {rupees(row.basePricePaisa)}</td>
                 <td className="px-4 py-2 text-muted-foreground">
                   {row.isArchived ? "Put away" : row.isAvailable ? "On the menu" : "Sold out"}
-                  {row.isFeatured ? " · featured" : ""}
+                  {row.isFeatured ? " · best seller" : ""}
                   {row.needsReview ? " · to be checked" : ""}
                 </td>
                 <td className="px-4 py-2 text-right">

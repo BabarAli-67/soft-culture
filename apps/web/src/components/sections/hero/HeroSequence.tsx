@@ -97,8 +97,7 @@ export function HeroSequence() {
           )
           .to(items, { yPercent: -40, opacity: 0, duration: 0.04, stagger: 0.008, ease: "power1.in" }, outAt);
       };
-      chapter("splash", 0.125, 0.28);
-      chapter("layer", 0.33, 0.48);
+      chapter("splash", 0.18, 0.44);
 
       // final CTA chapter: holds through the last frames, then clears the
       // stage just before the liquid's pour stream arrives
@@ -125,7 +124,7 @@ export function HeroSequence() {
       ref={sectionRef}
       id="top"
       aria-label="Soft Culture — the pour, a scroll-driven film"
-      className="relative h-[560vh] motion-reduce:h-svh"
+      className="relative h-[260vh] motion-reduce:h-svh"
     >
       <div className="sticky top-0 h-svh w-full overflow-hidden bg-espresso">
         {/* ---------------- film ---------------- */}
@@ -205,28 +204,12 @@ export function HeroSequence() {
           </h2>
         </div>
 
-        {/* ---------------- chapter: layer ---------------- */}
-        <div
-          data-chapter="layer"
-          className="invisible absolute inset-y-0 right-0 flex max-w-[44rem] flex-col justify-end px-5 pb-[14vh] text-right sm:justify-center sm:px-10 sm:pb-0 lg:px-16 motion-reduce:hidden"
-        >
-          <p data-reveal className="eyebrow mb-5 text-honey">No. 02 — The Layer</p>
-          <h2 className="display text-giant text-crema [text-shadow:0_4px_40px_rgb(14_9_7/0.45)]">
-            <span data-reveal className="block">Iced,</span>
-            <span data-reveal className="block">layered,</span>
-            <span data-reveal className="serif-accent block text-[1.08em] leading-[0.95] text-honey">unhurried.</span>
-          </h2>
-          <p data-reveal className="ml-auto mt-6 max-w-sm text-base leading-relaxed text-crema/80 sm:text-lg">
-            Espresso pulled over cold milk and slow-melting ice. The marble is the point.
-          </p>
-        </div>
-
         {/* ---------------- chapter: pour (CTA) ---------------- */}
         <div
           data-chapter="pour"
           className="invisible absolute inset-x-0 bottom-[10vh] flex flex-col items-center px-5 text-center motion-reduce:hidden"
         >
-          <p data-reveal className="eyebrow mb-5 text-honey">No. 03 — The Pour</p>
+          <p data-reveal className="eyebrow mb-5 text-honey">No. 02 — The Pour</p>
           <h2 className="display text-giant text-crema [text-shadow:0_4px_40px_rgb(14_9_7/0.45)]">
             <span data-reveal className="block">Pour yourself</span>
             <span data-reveal className="serif-accent block text-[1.08em] leading-[0.95] text-honey">a culture.</span>

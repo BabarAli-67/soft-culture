@@ -261,7 +261,7 @@ export function ProductDrawer({
             </label>
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={draft.isFeatured} onChange={(event) => setDraft({ ...draft, isFeatured: event.target.checked })} disabled={!mayEdit} className="size-4" />
-              Featured
+              Best seller (show on home page)
             </label>
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={draft.needsReview} onChange={(event) => setDraft({ ...draft, needsReview: event.target.checked })} disabled={!mayEdit} className="size-4" />
