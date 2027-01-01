@@ -41,7 +41,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <SiteHeader />
-      <main id="top" className="bg-crema pt-28 pb-24 text-ink">
+      <main className="bg-crema pt-28 pb-24 text-ink">
         <div className="px-5 sm:px-10 lg:px-16">
           <header className="mx-auto max-w-6xl">
             <p className="eyebrow mb-6 text-bark">The full menu</p>

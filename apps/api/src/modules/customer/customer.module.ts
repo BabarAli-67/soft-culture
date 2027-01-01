@@ -15,6 +15,6 @@ import { ReorderTokens } from "./reorder-token.js";
   imports: [LoyaltyModule, PaymentsModule, ShopModule],
   controllers: [CustomerAuthController, CustomerController, ReorderLinkController],
   providers: [CustomerService, CustomerSessionsService, CustomerGuard, ReorderTokens],
-  exports: [ReorderTokens],
+  exports: [ReorderTokens, CustomerGuard, CustomerSessionsService, CustomerService],
 })
 export class CustomerModule {}

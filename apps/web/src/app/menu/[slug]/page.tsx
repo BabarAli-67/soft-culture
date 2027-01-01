@@ -27,7 +27,7 @@ export default async function ProductPage({ params }: Params) {
   return (
     <>
       <SiteHeader />
-      <main id="top" className="bg-crema pt-28 pb-20 text-ink">
+      <main className="bg-crema pt-28 pb-20 text-ink">
         <div className="mx-auto max-w-5xl px-5 sm:px-10">
           <nav aria-label="Breadcrumb" className="mb-8">
             <Link href="/menu" className="eyebrow text-bark underline-offset-4 hover:underline">

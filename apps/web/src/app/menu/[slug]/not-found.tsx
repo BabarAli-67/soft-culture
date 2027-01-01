@@ -7,7 +7,7 @@ export default function ProductNotFound() {
   return (
     <>
       <SiteHeader />
-      <main id="top" className="grid min-h-[70vh] place-items-center bg-crema px-5 pt-28 pb-20 text-center text-ink">
+      <main className="grid min-h-[70vh] place-items-center bg-crema px-5 pt-28 pb-20 text-center text-ink">
         <div>
           <p className="eyebrow text-bark">Not on the menu</p>
           <h1 className="display mt-4 text-big">We don&apos;t pour that one.</h1>
