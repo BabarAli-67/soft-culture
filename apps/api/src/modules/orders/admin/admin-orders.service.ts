@@ -348,6 +348,7 @@ export class AdminOrdersService {
       phoneTail: order.customer.phoneE164.slice(-4),
       riderName: order.riderName,
       itemCount: order._count.items,
+      items: order.items.map((item) => ({ name: item.nameSnapshot, qty: item.qty })),
       placedAt: order.placedAt?.toISOString() ?? null,
       createdAt: order.createdAt.toISOString(),
       version: order.version,

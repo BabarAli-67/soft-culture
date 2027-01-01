@@ -68,11 +68,12 @@ export class ReportsService {
     const span = spanOf(ask, now, timezone);
     const before = beforeOf(ask, now, timezone);
 
-    const [sales, mine, earlier, counts, chart, topSellers, recentOrders, lowStock, money] = await Promise.all([
+    const [sales, mine, earlier, counts, takingsSplit, chart, topSellers, recentOrders, lowStock, money] = await Promise.all([
       this.salesCards(branchId, now, timezone),
       this.totals(branchId, span),
       this.totals(branchId, before),
       this.counts(branchId, span),
+      this.takingsSplit(branchId, span),
       this.chart(branchId, span, before, timezone, from, to),
       this.topSellers(branchId, span),
       this.recentOrders(branchId),
@@ -92,6 +93,7 @@ export class ReportsService {
       takings: { now: takingsNow, before: takingsBefore, changePercent: changePercent(takingsNow, takingsBefore) },
       orders: { now: ordersNow, before: Number(earlier.orders), changePercent: changePercent(ordersNow, Number(earlier.orders)) },
       counts: { ...counts, averageOrderPaisa: averageOrderPaisa(takingsNow, ordersNow) },
+      takingsSplit,
       chart,
       topSellers,
       recentOrders,
@@ -181,18 +183,59 @@ export class ReportsService {
 
   /** How the orders in the range are getting on. */
   private async counts(branchId: string, span: Span) {
-    const [row] = await this.prisma.$queryRawUnsafe<{ pending: bigint; completed: bigint; cancelled: bigint }[]>(
+    const [row] = await this.prisma.$queryRawUnsafe<{
+      incoming: bigint;
+      inProgress: bigint;
+      completed: bigint;
+      cancelled: bigint;
+      refunded: bigint;
+    }[]>(
       `SELECT
-         COUNT(*) FILTER (WHERE "status" NOT IN (${FINISHED}, ${GONE}, 'PENDING_PAYMENT')) AS "pending",
+         COUNT(*) FILTER (WHERE "status" IN ('PLACED', 'PENDING_PAYMENT')) AS "incoming",
+         COUNT(*) FILTER (WHERE "status" IN ('PREPARING', 'READY', 'OUT_FOR_DELIVERY')) AS "inProgress",
          COUNT(*) FILTER (WHERE "status" IN (${FINISHED})) AS "completed",
-         COUNT(*) FILTER (WHERE "status" IN (${GONE})) AS "cancelled"
+         COUNT(*) FILTER (WHERE "status" = 'CANCELLED') AS "cancelled",
+         COUNT(*) FILTER (WHERE "status" = 'REFUNDED') AS "refunded"
        FROM "orders"
        WHERE "branchId" = $1::uuid AND "placedAt" IS NOT NULL AND "placedAt" >= $2 AND "placedAt" < $3`,
       branchId,
       span.start,
       span.end,
     );
-    return { pending: Number(row?.pending ?? 0n), completed: Number(row?.completed ?? 0n), cancelled: Number(row?.cancelled ?? 0n) };
+    const incoming = Number(row?.incoming ?? 0n);
+    const inProgress = Number(row?.inProgress ?? 0n);
+    return {
+      incoming,
+      inProgress,
+      pending: incoming + inProgress,
+      completed: Number(row?.completed ?? 0n),
+      cancelled: Number(row?.cancelled ?? 0n),
+      refunded: Number(row?.refunded ?? 0n),
+    };
+  }
+
+  /** Takings by payment method: cash vs non-cash, plus refunds given. */
+  private async takingsSplit(branchId: string, span: Span) {
+    const [row] = await this.prisma.$queryRawUnsafe<{
+      cash: bigint | null;
+      online: bigint | null;
+      refunds: bigint | null;
+    }[]>(
+      `SELECT
+         COALESCE(SUM("totalPaisa") FILTER (WHERE "paymentMethod" = 'COD' AND ${EARNING}), 0) AS "cash",
+         COALESCE(SUM("totalPaisa") FILTER (WHERE "paymentMethod" <> 'COD' AND ${EARNING}), 0) AS "online",
+         COALESCE(SUM("totalPaisa") FILTER (WHERE "status" = 'REFUNDED'), 0) AS "refunds"
+       FROM "orders"
+       WHERE "branchId" = $1::uuid AND "placedAt" IS NOT NULL AND "placedAt" >= $2 AND "placedAt" < $3`,
+      branchId,
+      span.start,
+      span.end,
+    );
+    return {
+      cashPaisa: Number(row?.cash ?? 0n),
+      onlinePaisa: Number(row?.online ?? 0n),
+      refundsPaisa: Number(row?.refunds ?? 0n),
+    };
   }
 
   /**

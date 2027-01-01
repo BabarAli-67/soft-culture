@@ -20,6 +20,31 @@ export function Figure({ label, value, children }: { label: string; value: strin
   );
 }
 
+/**
+ * A coloured status tile for the dashboard: prominent number, short hint,
+ * red border/text when the tone says so (incoming, in-progress, cancelled,
+ * refunded). Zero counts stay muted so a clean day still reads calm.
+ */
+export function StatusTile({ label, count, hint, tone }: { label: string; count: number; hint: string; tone: "red" | "green" | "neutral" }) {
+  const quiet = count === 0;
+  const skin =
+    quiet
+      ? "border-border bg-card"
+      : tone === "red"
+        ? "border-red-200 bg-red-50"
+        : tone === "green"
+          ? "border-emerald-200 bg-emerald-50"
+          : "border-border bg-card";
+  const ink = quiet ? "text-muted-foreground" : tone === "red" ? "text-red-900" : tone === "green" ? "text-emerald-900" : "text-foreground";
+  return (
+    <div className={cn("rounded-lg border p-4", skin)}>
+      <p className={cn("text-sm font-medium", quiet ? "text-muted-foreground" : ink)}>{label}</p>
+      <p className={cn("mt-2 text-3xl font-bold tabular-nums", ink)}>{count}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+    </div>
+  );
+}
+
 /** How a figure moved against the stretch of time before it. */
 export function Change({ compared, what }: { compared: Compared; what: string }) {
   if (compared.changePercent === null) {

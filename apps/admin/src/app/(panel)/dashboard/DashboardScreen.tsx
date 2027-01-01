@@ -6,8 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useRead } from "@/lib/catalogue";
 import { readRange } from "@/lib/dates";
-import { STATUS_WORDS } from "../orders/labels";
-import { Change, Figure, money } from "./Figures";
+import { STATUS_TONE, STATUS_WORDS, isActiveOrProblem } from "../orders/labels";
+import { Change, Figure, StatusTile, money } from "./Figures";
 import { RevenueChart } from "./RevenueChart";
 
 /** The filter in the address, turned into the API's own words for it. */
@@ -63,10 +63,30 @@ export function DashboardScreen() {
             <Figure label="Average order" value={money(value.counts.averageOrderPaisa)}>
               <span className="text-xs text-muted-foreground">Over the orders that brought money in</span>
             </Figure>
-            <Figure label="How they are getting on" value={`${value.counts.completed} done`}>
-              <span className="text-xs text-muted-foreground">
-                {value.counts.pending} still going · {value.counts.cancelled} fell away
-              </span>
+            <Figure label="Completed" value={String(value.counts.completed)}>
+              <span className="text-xs text-muted-foreground">Picked up or delivered</span>
+            </Figure>
+          </div>
+
+          {/* Coloured status tiles. Incoming, in-progress, cancelled and
+              refunded all glow red so problem and active orders jump out. */}
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatusTile label="Incoming" count={value.counts.incoming} hint="New, waiting to be accepted" tone="red" />
+            <StatusTile label="In progress" count={value.counts.inProgress} hint="Being made or on the way" tone="red" />
+            <StatusTile label="Cancelled" count={value.counts.cancelled} hint="Dropped before it was made" tone="red" />
+            <StatusTile label="Refunded" count={value.counts.refunded} hint="Money given back" tone="red" />
+          </div>
+
+          {/* Cash vs online takings, with refunds shown next to them. */}
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            <Figure label="Cash" value={money(value.takingsSplit.cashPaisa)}>
+              <span className="text-xs text-muted-foreground">Counter and cash-on-delivery</span>
+            </Figure>
+            <Figure label="Online" value={money(value.takingsSplit.onlinePaisa)}>
+              <span className="text-xs text-muted-foreground">Card, JazzCash, EasyPaisa</span>
+            </Figure>
+            <Figure label="Refunds given" value={money(value.takingsSplit.refundsPaisa)}>
+              <span className="text-xs text-red-700">Subtract when reconciling</span>
             </Figure>
           </div>
 
@@ -177,12 +197,17 @@ export function DashboardScreen() {
               ) : (
                 <ul className="divide-y divide-border">
                   {value.recentOrders.map((order) => (
-                    <li key={order.code} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                    <li
+                      key={order.code}
+                      className={`flex flex-wrap items-center justify-between gap-2 py-2 text-sm ${isActiveOrProblem(order.status) ? "text-red-900" : ""}`}
+                    >
                       <Link href={`/orders?code=${order.code}`} className="font-medium underline-offset-4 hover:underline">
                         {order.code}
                       </Link>
                       <span className="text-muted-foreground">{order.customer}</span>
-                      <span className="text-muted-foreground">{STATUS_WORDS[order.status]}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONE[order.status]}`}>
+                        {STATUS_WORDS[order.status]}
+                      </span>
                       <span className="tabular-nums">{money(order.totalPaisa)}</span>
                     </li>
                   ))}

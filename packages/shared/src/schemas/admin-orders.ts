@@ -26,7 +26,13 @@ export const adminOrderListQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(ADMIN_ORDER_MAX_PAGE_SIZE).default(25),
 });
 
-/** One line of the table. Kept small: the drawer fetches the rest. */
+/** A line on the orders table. The table renders one row per item, so names
+ *  and quantities travel with the row; the drawer still fetches full detail. */
+export const adminOrderRowItemSchema = z.object({
+  name: z.string(),
+  qty: z.int().min(1),
+});
+
 export const adminOrderRowSchema = z.object({
   code: orderCodeSchema,
   type: z.enum(ORDER_TYPES),
@@ -39,6 +45,8 @@ export const adminOrderRowSchema = z.object({
   phoneTail: z.string().length(4),
   riderName: z.string().nullable(),
   itemCount: z.int().min(0),
+  /** One entry per line on the order, in kitchen order. */
+  items: z.array(adminOrderRowItemSchema),
   placedAt: timestampSchema.nullable(),
   createdAt: timestampSchema,
   /** Send this back in If-Match to act on the order. */

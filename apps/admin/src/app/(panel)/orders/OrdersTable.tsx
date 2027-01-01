@@ -36,6 +36,7 @@ export function OrdersTable({
               <th scope="col" className="px-3 py-2 font-medium">Order</th>
               <th scope="col" className="px-3 py-2 font-medium">When</th>
               <th scope="col" className="px-3 py-2 font-medium">Customer</th>
+              <th scope="col" className="px-3 py-2 font-medium">Item</th>
               <th scope="col" className="px-3 py-2 font-medium">Type</th>
               <th scope="col" className="px-3 py-2 font-medium">Status</th>
               <th scope="col" className="px-3 py-2 font-medium">Payment</th>
@@ -44,7 +45,7 @@ export function OrdersTable({
           </thead>
           <tbody>
             {page.rows.map((row) => (
-              <Row key={row.code} row={row} open={row.code === openCode} onOpen={onOpen} />
+              <OrderGroup key={row.code} row={row} open={row.code === openCode} onOpen={onOpen} />
             ))}
           </tbody>
         </table>
@@ -70,38 +71,77 @@ export function OrdersTable({
   );
 }
 
-function Row({ row, open, onOpen }: { row: AdminOrderRow; open: boolean; onOpen: (code: string) => void }) {
+/**
+ * One order, expanded into a row per item. The order-level cells (code, time,
+ * customer, type, status, payment, total) use rowSpan so they appear once per
+ * order; the Item column carries each line on its own row. With no items yet
+ * (rare edge case) a single row is still rendered, so staff can still open the
+ * drawer. Every <tr> is clickable and opens the same drawer.
+ */
+function OrderGroup({ row, open, onOpen }: { row: AdminOrderRow; open: boolean; onOpen: (code: string) => void }) {
+  const items = row.items.length > 0 ? row.items : [{ name: "—", qty: 0 }];
+  const span = items.length;
+  const rowClass = `cursor-pointer border-t border-border hover:bg-muted/40 ${open ? "bg-muted/60" : ""}`;
+  const merged = "px-3 py-2 align-top";
+
   return (
-    <tr
-      className={`cursor-pointer border-t border-border hover:bg-muted/40 ${open ? "bg-muted/60" : ""}`}
-      onClick={() => onOpen(row.code)}
-      aria-selected={open}
-    >
-      <td className="px-3 py-2">
-        <button type="button" className="font-medium underline-offset-4 hover:underline focus-visible:underline" onClick={() => onOpen(row.code)}>
-          {row.code}
-        </button>
-        <span className="block text-xs text-muted-foreground">
-          {row.itemCount} {row.itemCount === 1 ? "line" : "lines"}
-        </span>
-      </td>
-      <td className="px-3 py-2 whitespace-nowrap">{whenWords(row.placedAt ?? row.createdAt)}</td>
-      <td className="px-3 py-2">
-        {row.customerName}
-        <span className="block text-xs text-muted-foreground">··· {row.phoneTail}</span>
-      </td>
-      <td className="px-3 py-2">
-        {row.type === "DELIVERY" ? "Delivery" : "Pickup"}
-        {row.riderName === null ? null : <span className="block text-xs text-muted-foreground">{row.riderName}</span>}
-      </td>
-      <td className="px-3 py-2">
-        <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONE[row.status]}`}>{STATUS_WORDS[row.status]}</span>
-      </td>
-      <td className="px-3 py-2">
-        {PAYMENT_WORDS[row.paymentStatus]}
-        <span className="block text-xs text-muted-foreground">{METHOD_WORDS[row.paymentMethod]}</span>
-      </td>
-      <td className="px-3 py-2 text-right tabular-nums">{formatRs(row.totalPaisa)}</td>
-    </tr>
+    <>
+      {items.map((item, index) => (
+        <tr
+          key={`${row.code}-${index}`}
+          className={rowClass + (index === 0 ? "" : " [&>td]:border-t-0")}
+          onClick={() => onOpen(row.code)}
+          aria-selected={open}
+        >
+          {index === 0 && (
+            <td className={merged} rowSpan={span}>
+              <button type="button" className="font-medium underline-offset-4 hover:underline focus-visible:underline" onClick={() => onOpen(row.code)}>
+                {row.code}
+              </button>
+              <span className="block text-xs text-muted-foreground">
+                {row.itemCount} {row.itemCount === 1 ? "line" : "lines"}
+              </span>
+            </td>
+          )}
+          {index === 0 && (
+            <td className={`${merged} whitespace-nowrap`} rowSpan={span}>
+              {whenWords(row.placedAt ?? row.createdAt)}
+            </td>
+          )}
+          {index === 0 && (
+            <td className={merged} rowSpan={span}>
+              {row.customerName}
+              <span className="block text-xs text-muted-foreground">··· {row.phoneTail}</span>
+            </td>
+          )}
+          {/* One cell per item, repeated as needed. */}
+          <td className="px-3 py-2">
+            {item.qty > 0 ? <span className="tabular-nums text-muted-foreground">{item.qty}×</span> : null} {item.name}
+          </td>
+          {index === 0 && (
+            <td className={merged} rowSpan={span}>
+              {row.type === "DELIVERY" ? "Delivery" : "Pickup"}
+              {row.riderName === null ? null : <span className="block text-xs text-muted-foreground">{row.riderName}</span>}
+            </td>
+          )}
+          {index === 0 && (
+            <td className={merged} rowSpan={span}>
+              <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONE[row.status]}`}>{STATUS_WORDS[row.status]}</span>
+            </td>
+          )}
+          {index === 0 && (
+            <td className={merged} rowSpan={span}>
+              {PAYMENT_WORDS[row.paymentStatus]}
+              <span className="block text-xs text-muted-foreground">{METHOD_WORDS[row.paymentMethod]}</span>
+            </td>
+          )}
+          {index === 0 && (
+            <td className={`${merged} text-right tabular-nums`} rowSpan={span}>
+              {formatRs(row.totalPaisa)}
+            </td>
+          )}
+        </tr>
+      ))}
+    </>
   );
 }

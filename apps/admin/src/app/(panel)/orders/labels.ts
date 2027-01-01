@@ -31,18 +31,24 @@ export const METHOD_WORDS: Record<PaymentMethod, string> = {
   CARD: "Card",
 };
 
-/** A quiet colour for a status, so a full table is still readable. */
+/** Red for problem and in-progress orders so they jump out of the table; green
+ *  when the order is finished. Ready sits between — soft amber. */
 export const STATUS_TONE: Record<OrderStatus, string> = {
-  PENDING_PAYMENT: "bg-amber-100 text-amber-900",
-  PLACED: "bg-[color:var(--honey)]/40 text-[color:var(--roast)]",
-  PREPARING: "bg-sky-100 text-sky-900",
-  READY: "bg-emerald-100 text-emerald-900",
-  OUT_FOR_DELIVERY: "bg-indigo-100 text-indigo-900",
-  DELIVERED: "bg-stone-200 text-stone-800",
-  PICKED_UP: "bg-stone-200 text-stone-800",
-  CANCELLED: "bg-rose-100 text-rose-900",
-  REFUNDED: "bg-rose-100 text-rose-900",
+  PENDING_PAYMENT: "bg-red-100 text-red-900 ring-1 ring-red-200",
+  PLACED: "bg-red-100 text-red-900 ring-1 ring-red-200",
+  PREPARING: "bg-red-100 text-red-900 ring-1 ring-red-200",
+  OUT_FOR_DELIVERY: "bg-red-100 text-red-900 ring-1 ring-red-200",
+  READY: "bg-amber-100 text-amber-900",
+  DELIVERED: "bg-emerald-100 text-emerald-900",
+  PICKED_UP: "bg-emerald-100 text-emerald-900",
+  CANCELLED: "bg-red-200 text-red-950 ring-1 ring-red-300",
+  REFUNDED: "bg-red-200 text-red-950 ring-1 ring-red-300",
 };
+
+/** True when a status should be flagged red on summary rows (problem or
+ *  active). Completed orders return false. */
+export const isActiveOrProblem = (status: OrderStatus): boolean =>
+  status !== "DELIVERED" && status !== "PICKED_UP" && status !== "READY";
 
 /** 26 Dec, 2:05 pm — Karachi, because that is where the shop is. */
 export function whenWords(iso: string): string {

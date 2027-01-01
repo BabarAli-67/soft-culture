@@ -31,12 +31,27 @@ export const salesCardsSchema = z.object({
 });
 
 export const countsSchema = z.object({
-  /** Placed and not yet finished or cancelled. */
+  /** Fresh orders that have not been accepted yet (PLACED, PENDING_PAYMENT). */
+  incoming: z.int().nonnegative(),
+  /** In the kitchen or on the road (PREPARING, READY, OUT_FOR_DELIVERY). */
+  inProgress: z.int().nonnegative(),
+  /** Placed and not yet finished or cancelled: incoming + inProgress. */
   pending: z.int().nonnegative(),
   completed: z.int().nonnegative(),
   cancelled: z.int().nonnegative(),
+  refunded: z.int().nonnegative(),
   /** Takings divided by the orders that count, in whole paisa. */
   averageOrderPaisa: paisaSchema,
+});
+
+/** Split of takings by how the shop got paid. */
+export const takingsSplitSchema = z.object({
+  /** Cash at the counter or on delivery. */
+  cashPaisa: paisaSchema,
+  /** JazzCash, EasyPaisa, card — every non-cash method totalled. */
+  onlinePaisa: paisaSchema,
+  /** What has been given back. Not subtracted from the two above, so both rows keep their raw totals. */
+  refundsPaisa: paisaSchema,
 });
 
 /** One bar of the chart: a day, what it took, and what the same day before took. */
@@ -86,6 +101,7 @@ export const dashboardSchema = z.object({
   takings: comparedSchema,
   orders: comparedSchema,
   counts: countsSchema,
+  takingsSplit: takingsSplitSchema,
   chart: z.array(chartPointSchema),
   topSellers: z.array(topSellerSchema),
   recentOrders: z.array(recentOrderSchema),
